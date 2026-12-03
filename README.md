@@ -30,6 +30,7 @@ and filled with sample data from `src/main/resources/data.sql` on startup.
 | What       | URL                                           | Credentials         |
 |------------|-----------------------------------------------|---------------------|
 | Swagger UI | http://localhost:8080/swagger-ui/index.html   | none                |
+| Orders UI  | http://localhost:8080/ (redirects to /orders) | `user` / `password` |
 | Orders API | http://localhost:8080/api/orders              | `user` / `password` |
 | Buyers UI  | http://localhost:8080/buyer/                  | `user` / `password` |
 | Health     | http://localhost:8080/actuator/health         | `user` / `password` |
@@ -139,16 +140,26 @@ Validation errors list every invalid field:
 }
 ```
 
+## Orders UI
+
+Thymeleaf pages on top of the same `OrderManager` as the REST API:
+
+- `/orders` - all orders; click the **Total** column header to switch between descending and ascending order
+- `/orders/{orderNr}` - order details with items, line totals and the total, and a button to move the order
+  to its next status
+- `/orders/new` - form for a new order (buyer, payment, delivery address, contact, note, up to 5 items);
+  it is validated by the same rules as the API
+
 ## Project structure
 
 ```
 src/main/java/hr/abysalto/hiring/api/junior
-├── configuration   Spring Security and Swagger configuration
-├── controller      OrderRestController (/api/orders), BuyerController (Thymeleaf), PingController
+├── configuration   Spring Security, Swagger and web configuration
+├── controller      OrderRestController (/api/orders), OrderViewController and BuyerController (Thymeleaf), PingController
 ├── manager         service layer: OrderManager / OrderManagerImpl, BuyerManager / BuyerManagerImpl
 ├── repository      Spring Data JDBC repositories
 ├── model           domain model: Order (aggregate root), OrderItem, OrderStatus, PaymentOption, Buyer, BuyerAddress
-├── dto             request/response records and their mapping
+├── dto             request/response records and their mapping, form objects of the Thymeleaf pages
 └── exception       ResourceNotFoundException and GlobalExceptionHandler
 src/main/resources
 ├── schema.sql      database schema
@@ -208,8 +219,8 @@ saves and loads them together with the order (`@MappedCollection`).
 | DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`             |
 | Manager          | `OrderManagerImplTest` (Mockito)                                      |
 | Repository / DB  | `OrderRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
-| Web layer        | `OrderRestControllerTest` (`@WebMvcTest`)                             |
-| End to end       | `OrderApiIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
+| Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |
+| End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
 
 Every pull request is built and tested by GitHub Actions (`.github/workflows/build.yml`).
 

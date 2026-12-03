@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title}">Restaurant</title>
+    <link rel="stylesheet"
+          href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css"
+          integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO"
+          crossorigin="anonymous">
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <a class="navbar-brand" th:href="@{/orders}">Restaurant</a>
+    <div class="navbar-nav">
+        <a class="nav-item nav-link" th:href="@{/orders}">Orders</a>
+        <a class="nav-item nav-link" th:href="@{/buyer/}">Buyers</a>
+    </div>
+</nav>
+
+<span th:fragment="statusBadge(status)" class="badge"
+      th:classappend="${status.name() == 'DONE'} ? 'badge-success' : (${status.name() == 'PREPARING'} ? 'badge-warning' : 'badge-secondary')"
+      th:text="${status}">STATUS</span>
+
+<span th:fragment="money(amount, currency)"
+      th:text="|${#numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')} ${currency}|">0.00 EUR</span>
+
+</body>
+</html>

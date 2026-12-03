@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Order')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container">
+    <a th:href="@{/orders}">&larr; All orders</a>
+
+    <h3 class="mt-2 mb-3">
+        Order #<span th:text="${order.orderNr}">1</span>
+        <span th:replace="~{fragments/layout :: statusBadge(${order.status})}"></span>
+    </h3>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}">Status changed</div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}">Error</div>
+
+    <div class="row">
+        <div class="col-md-7">
+            <dl class="row">
+                <dt class="col-sm-5">Buyer</dt>
+                <dd class="col-sm-7" th:text="${order.buyerName}">Buyer</dd>
+                <dt class="col-sm-5">Order time</dt>
+                <dd class="col-sm-7" th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</dd>
+                <dt class="col-sm-5">Payment</dt>
+                <dd class="col-sm-7" th:text="${order.paymentOption}">CASH</dd>
+                <dt class="col-sm-5">Delivery address</dt>
+                <dd class="col-sm-7"
+                    th:text="|${order.deliveryAddress.street} ${order.deliveryAddress.homeNumber ?: ''}, ${order.deliveryAddress.city}|">
+                    Street 1, City</dd>
+                <dt class="col-sm-5">Contact number</dt>
+                <dd class="col-sm-7" th:text="${order.contactNumber}">+385</dd>
+                <dt class="col-sm-5">Note</dt>
+                <dd class="col-sm-7" th:text="${order.note ?: '-'}">-</dd>
+            </dl>
+        </div>
+
+        <div class="col-md-5">
+            <h5>Status</h5>
+            <p th:if="${#lists.isEmpty(nextStatuses)}">This order is finished.</p>
+            <form th:each="next : ${nextStatuses}" th:action="@{/orders/{orderNr}/status(orderNr=${order.orderNr})}"
+                  method="post" class="d-inline">
+                <input type="hidden" name="status" th:value="${next}">
+                <button type="submit" class="btn btn-primary" th:text="|Move to ${next}|">Move to next status</button>
+            </form>
+        </div>
+    </div>
+
+    <h5 class="mt-3">Items</h5>
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Item</th>
+            <th class="text-right">Quantity</th>
+            <th class="text-right">Price</th>
+            <th class="text-right">Line total</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${order.items}">
+            <td th:text="${item.name}">Item</td>
+            <td class="text-right" th:text="${item.quantity}">1</td>
+            <td class="text-right"><span th:replace="~{fragments/layout :: money(${item.price}, ${order.currency})}"></span></td>
+            <td class="text-right"><span th:replace="~{fragments/layout :: money(${item.lineTotal}, ${order.currency})}"></span></td>
+        </tr>
+        </tbody>
+        <tfoot>
+        <tr>
+            <th colspan="3" class="text-right">Total</th>
+            <th class="text-right"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></th>
+        </tr>
+        </tfoot>
+    </table>
+</div>
+</body>
+</html>

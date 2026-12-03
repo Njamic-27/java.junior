@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Orders')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Orders</h3>
+        <a th:href="@{/orders/new}" class="btn btn-primary">New order</a>
+    </div>
+
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>#</th>
+            <th>Buyer</th>
+            <th>Order time</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Items</th>
+            <th class="text-right">
+                <a id="sort-by-total" th:href="@{/orders(sort=${sort.name() == 'DESC'} ? 'ASC' : 'DESC')}"
+                   title="Sort by total amount">
+                    Total <span th:text="${sort.name() == 'DESC'} ? '▼' : '▲'">▼</span>
+                </a>
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="order : ${orders}">
+            <td><a th:href="@{/orders/{orderNr}(orderNr=${order.orderNr})}" th:text="${order.orderNr}">1</a></td>
+            <td th:text="${order.buyerName}">Buyer</td>
+            <td th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</td>
+            <td><span th:replace="~{fragments/layout :: statusBadge(${order.status})}"></span></td>
+            <td th:text="${order.paymentOption}">CASH</td>
+            <td th:text="${#lists.size(order.items)}">1</td>
+            <td class="text-right"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(orders)}">
+            <td colspan="7" class="text-center">No orders yet.</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>
