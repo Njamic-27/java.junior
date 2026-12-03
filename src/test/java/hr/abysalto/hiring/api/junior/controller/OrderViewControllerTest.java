@@ -2,6 +2,9 @@ package hr.abysalto.hiring.api.junior.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -16,6 +19,8 @@ import hr.abysalto.hiring.api.junior.configuration.SecurityConfig;
 import hr.abysalto.hiring.api.junior.dto.AddressResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderItemResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
+import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import hr.abysalto.hiring.api.junior.model.PaymentOption;
@@ -62,6 +67,54 @@ class OrderViewControllerTest {
 				.andExpect(model().attribute("sort", Sort.Direction.ASC))
 				.andExpect(content().string(containsString("No orders yet.")))
 				.andExpect(content().string(containsString("/orders?sort=DESC")));
+	}
+
+	@Test
+	void detailsShowOrderItemsTotalAndNextStatus() throws Exception {
+		when(this.orderManager.getByNr(3L)).thenReturn(order(3L, OrderStatus.WAITING_FOR_CONFIRMATION));
+
+		this.mockMvc.perform(get("/orders/3"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("order/details"))
+				.andExpect(model().attribute("nextStatuses", List.of(OrderStatus.PREPARING)))
+				.andExpect(content().string(containsString("Grilled salmon")))
+				.andExpect(content().string(containsString("33.80 EUR")))
+				.andExpect(content().string(containsString("Palace Avenue 1, Alderaan")))
+				.andExpect(content().string(containsString("Move to PREPARING")));
+	}
+
+	@Test
+	void detailsOfFinishedOrderOfferNoStatusChange() throws Exception {
+		when(this.orderManager.getByNr(1L)).thenReturn(order(1L, OrderStatus.DONE));
+
+		this.mockMvc.perform(get("/orders/1"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("This order is finished.")));
+	}
+
+	@Test
+	void detailsOfUnknownOrderReturnNotFound() throws Exception {
+		when(this.orderManager.getByNr(99L)).thenThrow(new ResourceNotFoundException("Order", 99L));
+
+		this.mockMvc.perform(get("/orders/99"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void changeStatusRedirectsToDetailsWithMessage() throws Exception {
+		this.mockMvc.perform(post("/orders/3/status").param("status", "PREPARING"))
+				.andExpect(redirectedUrl("/orders/3"))
+				.andExpect(flash().attribute("message", "Order status changed to PREPARING"));
+	}
+
+	@Test
+	void invalidStatusChangeRedirectsToDetailsWithError() throws Exception {
+		when(this.orderManager.changeStatus(1L, OrderStatus.PREPARING))
+				.thenThrow(new InvalidStatusTransitionException(OrderStatus.DONE, OrderStatus.PREPARING));
+
+		this.mockMvc.perform(post("/orders/1/status").param("status", "PREPARING"))
+				.andExpect(redirectedUrl("/orders/1"))
+				.andExpect(flash().attribute("error", "Order status cannot change from DONE to PREPARING"));
 	}
 
 	static OrderResponse order(Long orderNr, OrderStatus status) {
