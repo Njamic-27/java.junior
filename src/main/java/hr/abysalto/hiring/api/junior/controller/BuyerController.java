@@ -1,5 +1,6 @@
 package hr.abysalto.hiring.api.junior.controller;
 
+import hr.abysalto.hiring.api.junior.exception.BuyerHasOrdersException;
 import hr.abysalto.hiring.api.junior.manager.BuyerManager;
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Tag(name = "Buyers", description = "for handling buyers")
 @RequestMapping("buyer")
@@ -58,9 +60,14 @@ public class BuyerController {
 		return "buyer/updatebuyer";
 	}
 
-	@GetMapping("/deleteBuyer/{id}")
-	public String deleteById(@PathVariable(value = "id") long id) {
-		this.buyerManager.deleteById(id);
+	@PostMapping("/deleteBuyer/{id}")
+	public String deleteById(@PathVariable(value = "id") long id, RedirectAttributes redirectAttributes) {
+		try {
+			this.buyerManager.deleteById(id);
+			redirectAttributes.addFlashAttribute("message", "Buyer deleted");
+		} catch (BuyerHasOrdersException ex) {
+			redirectAttributes.addFlashAttribute("error", ex.getMessage());
+		}
 		return "redirect:/buyer/";
 	}
 

@@ -1,8 +1,10 @@
 package hr.abysalto.hiring.api.junior.manager;
 
+import hr.abysalto.hiring.api.junior.exception.BuyerHasOrdersException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.repository.BuyerRepository;
+import hr.abysalto.hiring.api.junior.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class BuyerManagerImpl implements BuyerManager {
 	private final BuyerRepository buyerRepository;
+	private final OrderRepository orderRepository;
 
 	@Override
 	public Iterable<Buyer> getAllBuyers() {
@@ -29,6 +32,9 @@ public class BuyerManagerImpl implements BuyerManager {
 
 	@Override
 	public void deleteById(Long id) {
+		if (this.orderRepository.existsByBuyerId(id)) {
+			throw new BuyerHasOrdersException(id);
+		}
 		this.buyerRepository.deleteById(id);
 	}
 }

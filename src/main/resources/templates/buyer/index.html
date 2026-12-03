@@ -6,6 +6,8 @@
 <div class="container my-2" align="center">
 
     <h3>Buyer List</h3>
+    <div th:if="${message}" class="alert alert-success" th:text="${message}">Buyer deleted</div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}">Error</div>
     <a th:href="@{/buyer/addnew}" class="btn btn-primary btn-sm mb-3" >Add buyer</a>
     <table style="width:80%" border="1"
            class = "table table-striped table-responsive-md">
@@ -23,8 +25,9 @@
             <td th:text="${buyer.title}"></td>
             <td> <a th:href="@{/buyer/showFormForUpdate/{id}(id=${buyer.buyerId})}"
                     class="btn btn-primary">Update</a>
-                <a th:href="@{/buyer/deleteBuyer/{id}(id=${buyer.buyerId})}"
-                   class="btn btn-danger">Delete</a>
+                <form th:action="@{/buyer/deleteBuyer/{id}(id=${buyer.buyerId})}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
             </td>
         </tr>
         </tbody>

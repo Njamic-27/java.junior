@@ -63,6 +63,12 @@ class OrderRepositoryTest {
 	}
 
 	@Test
+	void knowsWhichBuyersHaveOrders() {
+		assertThat(this.orderRepository.existsByBuyerId(1L)).isTrue();
+		assertThat(this.orderRepository.existsByBuyerId(3L)).isFalse();
+	}
+
+	@Test
 	void sortsOrdersByTotalPriceAscending() {
 		List<Order> orders = this.orderRepository.findAll(Sort.by(Sort.Direction.ASC, "totalPrice"));
 
