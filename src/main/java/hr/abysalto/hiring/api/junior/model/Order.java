@@ -2,49 +2,54 @@ package hr.abysalto.hiring.api.junior.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-import lombok.Data;
-import org.springframework.data.annotation.AccessType;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.Transient;
-import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.MappedCollection;
+import org.springframework.data.relational.core.mapping.Table;
 
-@Data
-@AccessType(AccessType.Type.PROPERTY)
+/**
+ * Aggregate root of a restaurant order. Items can only be added through {@link #addItem(OrderItem)},
+ * which keeps the total price in sync with the items.
+ */
+@Getter
+@Setter
+@Table("ORDERS")
 public class Order {
 	@Id
 	private Long orderNr;
 	private Long buyerId;
-	//private Buyer buyer;
-	@Transient
 	private OrderStatus orderStatus;
-
-	@Column("order_status")
-	public String getStringOrderStatus() {
-		return this.orderStatus.toString();
-	}
-
-	public void setStringOrderStatus(String orderStatusString) {
-		this.orderStatus = OrderStatus.fromString(orderStatusString);
-	}
-
 	private LocalDateTime orderTime;
-	//	private List<OrderItem> orderItems;
-	@Transient
 	private PaymentOption paymentOption;
-
-	@Column("payment_option")
-	public String getStringPaymentOption() {
-		return this.paymentOption.toString();
-	}
-
-	public void setStringPaymentOption(String paymentOptionString) {
-		this.paymentOption = PaymentOption.fromString(paymentOptionString);
-	}
-
 	private Long deliveryAddressId;
-	//	private BuyerAddress deliveryAddress;
 	private String contactNumber;
+	private String note;
 	private String currency;
-	private BigDecimal totalPrice;
+	@Setter(AccessLevel.NONE)
+	private BigDecimal totalPrice = BigDecimal.ZERO;
+	@Setter(AccessLevel.NONE)
+	@MappedCollection(idColumn = "ORDER_NR", keyColumn = "ITEM_NR")
+	private List<OrderItem> items = new ArrayList<>();
+
+	public List<OrderItem> getItems() {
+		return Collections.unmodifiableList(this.items);
+	}
+
+	public void addItem(OrderItem item) {
+		this.items.add(item);
+		calculateTotal();
+	}
+
+	public BigDecimal calculateTotal() {
+		this.totalPrice = this.items.stream()
+				.map(OrderItem::lineTotal)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+		return this.totalPrice;
+	}
 }
