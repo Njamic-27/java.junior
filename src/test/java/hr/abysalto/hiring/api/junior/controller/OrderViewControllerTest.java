@@ -1,6 +1,9 @@
 package hr.abysalto.hiring.api.junior.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -21,7 +24,9 @@ import hr.abysalto.hiring.api.junior.dto.OrderItemResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
+import hr.abysalto.hiring.api.junior.manager.BuyerManager;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
+import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import hr.abysalto.hiring.api.junior.model.PaymentOption;
 import org.junit.jupiter.api.Test;
@@ -43,6 +48,9 @@ class OrderViewControllerTest {
 
 	@MockitoBean
 	private OrderManager orderManager;
+
+	@MockitoBean
+	private BuyerManager buyerManager;
 
 	@Test
 	void listShowsOrdersSortedByTotalDescendingByDefault() throws Exception {
@@ -115,6 +123,60 @@ class OrderViewControllerTest {
 		this.mockMvc.perform(post("/orders/1/status").param("status", "PREPARING"))
 				.andExpect(redirectedUrl("/orders/1"))
 				.andExpect(flash().attribute("error", "Order status cannot change from DONE to PREPARING"));
+	}
+
+	@Test
+	void newOrderPageShowsBuyersAndEmptyItemRows() throws Exception {
+		when(this.buyerManager.getAllBuyers()).thenReturn(List.of(buyer()));
+
+		this.mockMvc.perform(get("/orders/new"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("order/new"))
+				.andExpect(content().string(containsString("Leia Organa")))
+				.andExpect(content().string(containsString("CARD_ON_DELIVERY")))
+				.andExpect(content().string(containsString("items[4].price")));
+	}
+
+	@Test
+	void invalidNewOrderIsShownAgainWithErrors() throws Exception {
+		when(this.buyerManager.getAllBuyers()).thenReturn(List.of(buyer()));
+
+		this.mockMvc.perform(post("/orders")
+						.param("buyerId", "5")
+						.param("city", "Alderaan")
+						.param("currency", "EUR"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("order/new"))
+				.andExpect(model().attribute("errors", hasItem("items: must not be empty")))
+				.andExpect(model().attribute("errors", hasItem("paymentOption: must not be null")))
+				.andExpect(content().string(containsString("deliveryAddress.street: must not be blank")));
+
+		verifyNoInteractions(this.orderManager);
+	}
+
+	@Test
+	void validNewOrderIsCreatedAndShown() throws Exception {
+		when(this.orderManager.create(any())).thenReturn(order(5L, OrderStatus.WAITING_FOR_CONFIRMATION));
+
+		this.mockMvc.perform(post("/orders")
+						.param("buyerId", "5")
+						.param("paymentOption", "CASH")
+						.param("city", "Alderaan")
+						.param("street", "Palace Avenue")
+						.param("contactNumber", "+385933333333")
+						.param("currency", "EUR")
+						.param("items[0].name", "Tiramisu")
+						.param("items[0].quantity", "2")
+						.param("items[0].price", "4.50"))
+				.andExpect(redirectedUrl("/orders/5"));
+	}
+
+	private static Buyer buyer() {
+		Buyer buyer = new Buyer();
+		buyer.setBuyerId(5L);
+		buyer.setFirstName("Leia");
+		buyer.setLastName("Organa");
+		return buyer;
 	}
 
 	static OrderResponse order(Long orderNr, OrderStatus status) {
