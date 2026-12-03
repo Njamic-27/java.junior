@@ -10,4 +10,8 @@ public class Buyer {
 	private String firstName;
 	private String lastName;
 	private String title;
+
+	public String fullName() {
+		return this.firstName + " " + this.lastName;
+	}
 }

@@ -1,0 +1,142 @@
+package hr.abysalto.hiring.api.junior.controller;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Runs the whole application against the seeded H2 database. Every test is rolled back.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@WithMockUser
+@Transactional
+class OrderApiIntegrationTest {
+
+	private static final String NEW_ORDER = """
+			{
+			  "buyerId": 4,
+			  "paymentOption": "CARD_ON_DELIVERY",
+			  "deliveryAddress": { "city": "Corellia", "street": "Hangar Street", "homeNumber": "94" },
+			  "contactNumber": "+385944444444",
+			  "note": "Leave it at the door",
+			  "currency": "EUR",
+			  "items": [
+			    { "name": "Margherita pizza", "quantity": 2, "price": 8.50 },
+			    { "name": "Lemonade", "quantity": 3, "price": 3.20 }
+			  ]
+			}
+			""";
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Test
+	void createsOrderWithCalculatedTotal() throws Exception {
+		String location = this.mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(NEW_ORDER))
+				.andExpect(status().isCreated())
+				.andExpect(header().string("Location", containsString("/api/orders/")))
+				.andExpect(jsonPath("$.orderNr").isNumber())
+				.andExpect(jsonPath("$.buyerName").value("Han Solo"))
+				.andExpect(jsonPath("$.status").value("WAITING_FOR_CONFIRMATION"))
+				.andExpect(jsonPath("$.orderTime").isNotEmpty())
+				.andExpect(jsonPath("$.deliveryAddress.street").value("Hangar Street"))
+				.andExpect(jsonPath("$.items", hasSize(2)))
+				.andExpect(jsonPath("$.items[1].lineTotal").value(9.60))
+				.andExpect(jsonPath("$.totalPrice").value(26.60))
+				.andExpect(jsonPath("$.currency").value("EUR"))
+				.andReturn().getResponse().getHeader("Location");
+
+		this.mockMvc.perform(get(location))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalPrice").value(26.60))
+				.andExpect(jsonPath("$.note").value("Leave it at the door"));
+	}
+
+	@Test
+	void returnsOrderWithItemsBuyerNameAndAddress() throws Exception {
+		this.mockMvc.perform(get("/api/orders/3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.buyerName").value("Leia Organa"))
+				.andExpect(jsonPath("$.paymentOption").value("CARD_ON_DELIVERY"))
+				.andExpect(jsonPath("$.deliveryAddress.city").value("Alderaan"))
+				.andExpect(jsonPath("$.items", hasSize(3)))
+				.andExpect(jsonPath("$.totalPrice").value(53.60));
+	}
+
+	@Test
+	void returnsAllOrdersSortedByTotalDescendingByDefault() throws Exception {
+		this.mockMvc.perform(get("/api/orders"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(4)))
+				.andExpect(jsonPath("$[*].totalPrice", contains(53.60, 34.50, 13.10, 11.50)));
+	}
+
+	@Test
+	void sortsOrdersByTotalAscending() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("sort", "ASC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].totalPrice", contains(11.50, 13.10, 34.50, 53.60)));
+	}
+
+	@Test
+	void rejectsUnknownSortDirection() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("sort", "sideways"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void changesOrderStatusAndKeepsItsItems() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/3/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"PREPARING\" }"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PREPARING"));
+
+		this.mockMvc.perform(get("/api/orders/3"))
+				.andExpect(jsonPath("$.status").value("PREPARING"))
+				.andExpect(jsonPath("$.items", hasSize(3)))
+				.andExpect(jsonPath("$.totalPrice").value(53.60));
+	}
+
+	@Test
+	void rejectsUnknownStatus() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/3/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"COOKING\" }"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void returnsNotFoundWhenChangingStatusOfUnknownOrder() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/999/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"DONE\" }"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void returnsNotFoundForUnknownOrder() throws Exception {
+		this.mockMvc.perform(get("/api/orders/999"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void returnsNotFoundWhenBuyerDoesNotExist() throws Exception {
+		this.mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+						.content(NEW_ORDER.replace("\"buyerId\": 4", "\"buyerId\": 999")))
+				.andExpect(status().isNotFound());
+	}
+}
