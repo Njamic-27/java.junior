@@ -29,11 +29,11 @@ CREATE TABLE orders (
 
 CREATE TABLE order_item (
     order_item_id INT auto_increment PRIMARY KEY,
-    order_nr int NOT NULL,
-    item_nt smallint NOT NULL,
+    order_nr INT NOT NULL,
+    item_nr INT NOT NULL,
     name varchar(100) NOT NULL,
-    quantity smallint NOT NULL,
-    price decimal,
-    CONSTRAINT UC_order_items UNIQUE (order_item_id, order_nr),
+    quantity INT NOT NULL,
+    price DECIMAL(12, 2) NOT NULL,
+    CONSTRAINT UC_order_items UNIQUE (order_nr, item_nr),
     CONSTRAINT FK_order_item_to_order FOREIGN KEY (order_nr) REFERENCES orders (order_nr)
 );
