@@ -31,6 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class OrderManagerImplTest {
@@ -81,14 +82,14 @@ class OrderManagerImplTest {
 	}
 
 	@Test
-	void getAllLoadsBuyersAndAddressesOnceForAllOrders() {
-		when(this.orderRepository.findAll()).thenReturn(List.of(order(1L, 1L, 1L), order(2L, 2L, 2L)));
+	void getAllSortedByTotalLoadsBuyersAndAddressesOnceForAllOrders() {
+		when(this.orderRepository.findAll(Sort.by(Sort.Direction.ASC, "totalPrice"))).thenReturn(List.of(order(1L, 1L, 1L), order(2L, 2L, 2L)));
 		when(this.buyerRepository.findAllById(Set.of(1L, 2L)))
 				.thenReturn(List.of(buyer(1L, "Jabba", "Hutt"), buyer(2L, "Anakin", "Skywalker")));
 		when(this.buyerAddressRepository.findAllById(Set.of(1L, 2L)))
 				.thenReturn(List.of(address(1L, "Mos Eisley"), address(2L, "Coruscant")));
 
-		List<OrderResponse> responses = this.orderManager.getAll();
+		List<OrderResponse> responses = this.orderManager.getAllSortedByTotal(Sort.Direction.ASC);
 
 		assertThat(responses).extracting(OrderResponse::buyerName).containsExactly("Jabba Hutt", "Anakin Skywalker");
 		assertThat(responses).extracting(response -> response.deliveryAddress().city())

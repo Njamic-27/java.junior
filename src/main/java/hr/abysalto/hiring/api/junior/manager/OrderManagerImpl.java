@@ -17,6 +17,7 @@ import hr.abysalto.hiring.api.junior.repository.BuyerAddressRepository;
 import hr.abysalto.hiring.api.junior.repository.BuyerRepository;
 import hr.abysalto.hiring.api.junior.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.util.Streamable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,8 +43,8 @@ public class OrderManagerImpl implements OrderManager {
 	}
 
 	@Override
-	public List<OrderResponse> getAll() {
-		return toResponses(this.orderRepository.findAll());
+	public List<OrderResponse> getAllSortedByTotal(Sort.Direction direction) {
+		return toResponses(this.orderRepository.findAll(Sort.by(direction, "totalPrice")));
 	}
 
 	@Override

@@ -1,5 +1,6 @@
 package hr.abysalto.hiring.api.junior.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -78,10 +79,24 @@ class OrderApiIntegrationTest {
 	}
 
 	@Test
-	void returnsAllOrders() throws Exception {
+	void returnsAllOrdersSortedByTotalDescendingByDefault() throws Exception {
 		this.mockMvc.perform(get("/api/orders"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(4)));
+				.andExpect(jsonPath("$", hasSize(4)))
+				.andExpect(jsonPath("$[*].totalPrice", contains(53.60, 34.50, 13.10, 11.50)));
+	}
+
+	@Test
+	void sortsOrdersByTotalAscending() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("sort", "ASC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].totalPrice", contains(11.50, 13.10, 34.50, 53.60)));
+	}
+
+	@Test
+	void rejectsUnknownSortDirection() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("sort", "sideways"))
+				.andExpect(status().isBadRequest());
 	}
 
 	@Test

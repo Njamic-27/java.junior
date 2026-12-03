@@ -7,15 +7,18 @@ import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -39,11 +42,14 @@ public class OrderRestController {
 		return ResponseEntity.created(location).body(order);
 	}
 
-	@Operation(summary = "Get all orders", responses = {
-			@ApiResponse(description = "Success", responseCode = "200") })
+	@Operation(summary = "Get all orders sorted by total amount", responses = {
+			@ApiResponse(description = "Success", responseCode = "200"),
+			@ApiResponse(description = "Invalid sort direction", responseCode = "400") })
 	@GetMapping
-	public List<OrderResponse> getAll() {
-		return this.orderManager.getAll();
+	public List<OrderResponse> getAll(
+			@Parameter(description = "Sort direction by total amount: ASC or DESC")
+			@RequestParam(defaultValue = "DESC") Sort.Direction sort) {
+		return this.orderManager.getAllSortedByTotal(sort);
 	}
 
 	@Operation(summary = "Get an order by its number", responses = {
