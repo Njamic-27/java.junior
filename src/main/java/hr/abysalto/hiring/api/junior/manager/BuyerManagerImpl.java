@@ -1,5 +1,6 @@
 package hr.abysalto.hiring.api.junior.manager;
 
+import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.repository.BuyerRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,8 @@ public class BuyerManagerImpl implements BuyerManager {
 
 	@Override
 	public Buyer getById(Long id) {
-		return this.buyerRepository.findById(id).orElse(null);
+		return this.buyerRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Buyer", id));
 	}
 
 	@Override
