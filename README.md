@@ -24,10 +24,8 @@ This compiles the project and runs all tests.
 ```
 
 The application starts on `http://localhost:8080` with an in-memory H2 database,
-so all data is reset on every restart.
-
-> Database tables are currently created by calling `POST /init-data/` (e.g. from Swagger UI)
-> after startup. Call it once before using the buyer endpoints.
+so all data is reset on every restart. Tables are created from `src/main/resources/schema.sql`
+and filled with sample data from `src/main/resources/data.sql` on startup.
 
 | What       | URL                                           | Credentials         |
 |------------|-----------------------------------------------|---------------------|
