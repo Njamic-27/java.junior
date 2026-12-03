@@ -30,8 +30,186 @@ and filled with sample data from `src/main/resources/data.sql` on startup.
 | What       | URL                                           | Credentials         |
 |------------|-----------------------------------------------|---------------------|
 | Swagger UI | http://localhost:8080/swagger-ui/index.html   | none                |
+| Orders API | http://localhost:8080/api/orders              | `user` / `password` |
 | Buyers UI  | http://localhost:8080/buyer/                  | `user` / `password` |
 | Health     | http://localhost:8080/actuator/health         | `user` / `password` |
+
+The API uses HTTP Basic authentication. Swagger UI itself is public; the first "Try it out" call
+makes the browser ask for the credentials above.
+
+## Orders API
+
+| Requirement                 | Endpoint                                                                 |
+|-----------------------------|--------------------------------------------------------------------------|
+| Add new orders              | `POST /api/orders` returns `201 Created` with a `Location` header         |
+| View existing orders        | `GET /api/orders`, `GET /api/orders/{orderNr}`                             |
+| Change order status         | `PATCH /api/orders/{orderNr}/status`                                      |
+| Calculate the order total   | `totalPrice` (and `lineTotal` per item) is calculated when an order is created |
+| Sort orders by total amount | `GET /api/orders?sort=ASC` or `?sort=DESC` (default `DESC`)               |
+
+Order statuses: `WAITING_FOR_CONFIRMATION` (every new order), `PREPARING`, `DONE`.
+Payment options: `CASH`, `CARD_UPFRONT`, `CARD_ON_DELIVERY`.
+
+The sample data contains 5 buyers (ids 1-5) and 4 orders.
+
+### Examples
+
+Create an order:
+
+```bash
+curl -u user:password -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+        "buyerId": 4,
+        "paymentOption": "CARD_ON_DELIVERY",
+        "deliveryAddress": { "city": "Corellia", "street": "Hangar Street", "homeNumber": "94" },
+        "contactNumber": "+385 91 444 4444",
+        "note": "Leave it at the door",
+        "currency": "EUR",
+        "items": [
+          { "name": "Margherita pizza", "quantity": 2, "price": 8.50 },
+          { "name": "Lemonade", "quantity": 3, "price": 3.20 }
+        ]
+      }'
+```
+
+```json
+{
+  "orderNr": 5,
+  "buyerName": "Han Solo",
+  "status": "WAITING_FOR_CONFIRMATION",
+  "orderTime": "2026-12-03T11:20:41.123",
+  "paymentOption": "CARD_ON_DELIVERY",
+  "deliveryAddress": { "city": "Corellia", "street": "Hangar Street", "homeNumber": "94" },
+  "contactNumber": "+385 91 444 4444",
+  "note": "Leave it at the door",
+  "items": [
+    { "name": "Margherita pizza", "quantity": 2, "price": 8.50, "lineTotal": 17.00 },
+    { "name": "Lemonade", "quantity": 3, "price": 3.20, "lineTotal": 9.60 }
+  ],
+  "totalPrice": 26.60,
+  "currency": "EUR"
+}
+```
+
+List orders sorted by total amount, cheapest first:
+
+```bash
+curl -u user:password "http://localhost:8080/api/orders?sort=ASC"
+```
+
+Get one order:
+
+```bash
+curl -u user:password http://localhost:8080/api/orders/5
+```
+
+Change the status of an order:
+
+```bash
+curl -u user:password -X PATCH http://localhost:8080/api/orders/5/status \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "PREPARING" }'
+```
+
+### Errors
+
+Errors are returned as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
+(`application/problem+json`): `400` for invalid input, `404` for an unknown order or buyer.
+Validation errors list every invalid field:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Request validation failed",
+  "instance": "/api/orders",
+  "errors": {
+    "currency": "must be a 3-letter ISO 4217 code, e.g. EUR",
+    "items[0].quantity": "must be greater than 0"
+  }
+}
+```
+
+## Project structure
+
+```
+src/main/java/hr/abysalto/hiring/api/junior
+├── configuration   Spring Security and Swagger configuration
+├── controller      OrderRestController (/api/orders), BuyerController (Thymeleaf), PingController
+├── manager         service layer: OrderManager / OrderManagerImpl, BuyerManager / BuyerManagerImpl
+├── repository      Spring Data JDBC repositories
+├── model           domain model: Order (aggregate root), OrderItem, OrderStatus, PaymentOption, Buyer, BuyerAddress
+├── dto             request/response records and their mapping
+└── exception       ResourceNotFoundException and GlobalExceptionHandler
+src/main/resources
+├── schema.sql      database schema
+├── data.sql        sample data
+└── templates       Thymeleaf pages
+```
+
+A request flows `controller -> manager -> repository`. Controllers only translate HTTP to manager calls,
+managers coordinate repositories and transactions, and business rules live in the domain model.
+
+### Data model
+
+```
+buyer 1 ─── * orders * ─── 1 buyer_address (delivery address)
+                │
+                1
+                │
+                * order_item
+```
+
+An order references its buyer and delivery address by id, as in the provided skeleton.
+Order items have no life of their own, so they are part of the order aggregate: Spring Data JDBC
+saves and loads them together with the order (`@MappedCollection`).
+
+## Design decisions
+
+- **Behaviour lives in the domain model (OOP).** `OrderItem.lineTotal()` and `Order.calculateTotal()`
+  calculate the totals. Items can only be added through `Order.addItem()`, which keeps the total in sync,
+  `getItems()` is read-only and the status can only be changed through `Order.changeStatus()`.
+  `OrderItem` is an immutable value object.
+- **The total is calculated and stored.** It is calculated by the domain model when an order is created
+  and stored in `total_price`, so orders can be sorted by total in the database (`ORDER BY`).
+- **DTOs at the API boundary.** Entities are never exposed. Each DTO owns its mapping
+  (`toOrder()`, `from(...)`), so the mapping is written once (DRY).
+- **No N+1 queries.** For a list of orders, buyers and delivery addresses are loaded with one query each.
+- **Schema and data in SQL scripts.** The skeleton created the tables only after a manual
+  `POST /init-data/` call. `schema.sql` and `data.sql` are run by Spring Boot on startup, so the
+  application works right away. The schema was fixed along the way: `order` is a reserved word
+  (renamed to `orders`), the `payment_option` and `note` columns were missing, and a plain `decimal`
+  in H2 has no fraction digits (now `DECIMAL(12, 2)`).
+- **One error format.** Validation errors, unknown resources and malformed requests are returned
+  as `ProblemDetail` by a single `@RestControllerAdvice`.
+- **KISS / YAGNI.** Spring Data JDBC as provided by the skeleton (no JPA), the existing `manager`
+  naming kept, enums stored by name without custom converters, no features beyond the assignment
+  in the core API.
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+| Level            | Tests                                                                 |
+|------------------|-----------------------------------------------------------------------|
+| Domain           | `OrderTest`, `OrderItemTest` (plain JUnit)                            |
+| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`             |
+| Manager          | `OrderManagerImplTest` (Mockito)                                      |
+| Repository / DB  | `OrderRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
+| Web layer        | `OrderRestControllerTest` (`@WebMvcTest`)                             |
+| End to end       | `OrderApiIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
+
+Every pull request is built and tested by GitHub Actions (`.github/workflows/build.yml`).
+
+## Development workflow
+
+Work is done on short-lived branches (`feature/...`, `refactor/...`, `docs/...`, `chore/...`)
+and merged into `main` through pull requests. Commit messages start with the branch name:
+`feature/order-api | Add endpoint for changing order status`.
 
 ## Tech stack
 
