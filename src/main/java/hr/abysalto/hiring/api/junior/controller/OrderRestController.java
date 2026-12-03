@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
@@ -33,9 +34,10 @@ public class OrderRestController {
 
 	@Operation(summary = "Create a new order", responses = {
 			@ApiResponse(description = "Created", responseCode = "201"),
+			@ApiResponse(description = "Invalid request", responseCode = "400"),
 			@ApiResponse(description = "Buyer not found", responseCode = "404") })
 	@PostMapping
-	public ResponseEntity<OrderResponse> create(@RequestBody CreateOrderRequest request) {
+	public ResponseEntity<OrderResponse> create(@Valid @RequestBody CreateOrderRequest request) {
 		OrderResponse order = this.orderManager.create(request);
 		URI location = ServletUriComponentsBuilder.fromCurrentRequest()
 				.path("/{orderNr}")
@@ -64,10 +66,10 @@ public class OrderRestController {
 
 	@Operation(summary = "Change the status of an order", responses = {
 			@ApiResponse(description = "Success", responseCode = "200"),
-			@ApiResponse(description = "Unknown status", responseCode = "400"),
+			@ApiResponse(description = "Missing or unknown status", responseCode = "400"),
 			@ApiResponse(description = "Order not found", responseCode = "404") })
 	@PatchMapping("/{orderNr}/status")
-	public OrderResponse changeStatus(@PathVariable Long orderNr, @RequestBody UpdateOrderStatusRequest request) {
+	public OrderResponse changeStatus(@PathVariable Long orderNr, @Valid @RequestBody UpdateOrderStatusRequest request) {
 		return this.orderManager.changeStatus(orderNr, request.status());
 	}
 }

@@ -4,15 +4,21 @@ import java.util.List;
 
 import hr.abysalto.hiring.api.junior.model.Order;
 import hr.abysalto.hiring.api.junior.model.PaymentOption;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public record CreateOrderRequest(
-		Long buyerId,
-		PaymentOption paymentOption,
-		AddressRequest deliveryAddress,
-		String contactNumber,
-		String note,
-		String currency,
-		List<OrderItemRequest> items) {
+		@NotNull Long buyerId,
+		@NotNull PaymentOption paymentOption,
+		@NotNull @Valid AddressRequest deliveryAddress,
+		@NotBlank @Pattern(regexp = "^\\+?[0-9 /-]{6,20}$", message = "must be a valid phone number") String contactNumber,
+		@Size(max = 500) String note,
+		@NotNull @Pattern(regexp = "^[A-Z]{3}$", message = "must be a 3-letter ISO 4217 code, e.g. EUR") String currency,
+		@NotEmpty List<@Valid OrderItemRequest> items) {
 
 	public Order toOrder(Long deliveryAddressId) {
 		Order order = new Order();
