@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -21,10 +21,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @Tag(name = "Buyers", description = "for handling buyers")
 @RequestMapping("buyer")
 @Controller
+@RequiredArgsConstructor
 public class BuyerController {
-
-	@Autowired
-	private BuyerManager buyerManager;
+	private final BuyerManager buyerManager;
 
 	@Operation(summary = "Get all buyers", responses = {
 			@ApiResponse(description = "Success", responseCode = "200", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Buyer.class)))),

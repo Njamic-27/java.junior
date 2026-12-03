@@ -2,13 +2,13 @@ package hr.abysalto.hiring.api.junior.manager;
 
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.repository.BuyerRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
+@RequiredArgsConstructor
 public class BuyerManagerImpl implements BuyerManager {
-	@Autowired
-	private BuyerRepository buyerRepository;
+	private final BuyerRepository buyerRepository;
 
 	@Override
 	public Iterable<Buyer> getAllBuyers() {
