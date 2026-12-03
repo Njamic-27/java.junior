@@ -64,10 +64,13 @@ public class OrderRestController {
 		return this.orderManager.getByNr(orderNr);
 	}
 
-	@Operation(summary = "Change the status of an order", responses = {
+	@Operation(summary = "Change the status of an order",
+			description = "Statuses move forward one step at a time: WAITING_FOR_CONFIRMATION -> PREPARING -> DONE",
+			responses = {
 			@ApiResponse(description = "Success", responseCode = "200"),
 			@ApiResponse(description = "Missing or unknown status", responseCode = "400"),
-			@ApiResponse(description = "Order not found", responseCode = "404") })
+			@ApiResponse(description = "Order not found", responseCode = "404"),
+			@ApiResponse(description = "Status change not allowed", responseCode = "409") })
 	@PatchMapping("/{orderNr}/status")
 	public OrderResponse changeStatus(@PathVariable Long orderNr, @Valid @RequestBody UpdateOrderStatusRequest request) {
 		return this.orderManager.changeStatus(orderNr, request.status());
