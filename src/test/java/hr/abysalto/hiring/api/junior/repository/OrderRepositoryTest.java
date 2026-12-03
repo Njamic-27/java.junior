@@ -48,8 +48,7 @@ class OrderRepositoryTest {
 		order.setDeliveryAddressId(2L);
 		order.setContactNumber("+385955555555");
 		order.setCurrency("EUR");
-		order.setTotalPrice(new BigDecimal("19.80"));
-		order.getItems().add(item("Cevapi", 2, "9.90"));
+		order.addItem(new OrderItem("Cevapi", 2, new BigDecimal("9.90")));
 
 		Long orderNr = this.orderRepository.save(order).getOrderNr();
 		Order loaded = this.orderRepository.findById(orderNr).orElseThrow();
@@ -75,13 +74,5 @@ class OrderRepositoryTest {
 		List<Order> orders = this.orderRepository.findAll(Sort.by(Sort.Direction.DESC, "totalPrice"));
 
 		assertThat(orders).extracting(Order::getOrderNr).containsExactly(3L, 1L, 2L, 4L);
-	}
-
-	private static OrderItem item(String name, int quantity, String price) {
-		OrderItem item = new OrderItem();
-		item.setName(name);
-		item.setQuantity(quantity);
-		item.setPrice(new BigDecimal(price));
-		return item;
 	}
 }
