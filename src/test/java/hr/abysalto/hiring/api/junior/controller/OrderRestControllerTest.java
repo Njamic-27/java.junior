@@ -11,7 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import hr.abysalto.hiring.api.junior.configuration.SecurityConfig;
+import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
+import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,6 +97,19 @@ class OrderRestControllerTest {
 				.andExpect(jsonPath("$.errors.status").value("must not be null"));
 
 		verifyNoInteractions(this.orderManager);
+	}
+
+	@Test
+	void invalidStatusTransitionIsReportedAsConflict() throws Exception {
+		when(this.orderManager.changeStatus(1L, OrderStatus.PREPARING))
+				.thenThrow(new InvalidStatusTransitionException(OrderStatus.DONE, OrderStatus.PREPARING));
+
+		this.mockMvc.perform(patch("/api/orders/1/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"PREPARING\" }"))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.title").value("Invalid status change"))
+				.andExpect(jsonPath("$.detail").value("Order status cannot change from DONE to PREPARING"));
 	}
 
 	@Test

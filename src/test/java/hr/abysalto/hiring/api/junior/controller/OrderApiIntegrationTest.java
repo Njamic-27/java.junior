@@ -114,6 +114,16 @@ class OrderApiIntegrationTest {
 	}
 
 	@Test
+	void rejectsChangingStatusOfFinishedOrder() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/1/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"PREPARING\" }"))
+				.andExpect(status().isConflict());
+
+		this.mockMvc.perform(get("/api/orders/1"))
+				.andExpect(jsonPath("$.status").value("DONE"));
+	}
+
+	@Test
 	void rejectsUnknownStatus() throws Exception {
 		this.mockMvc.perform(patch("/api/orders/3/status").contentType(MediaType.APPLICATION_JSON)
 						.content("{ \"status\": \"COOKING\" }"))

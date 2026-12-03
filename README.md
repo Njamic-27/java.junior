@@ -47,7 +47,13 @@ makes the browser ask for the credentials above.
 | Calculate the order total   | `totalPrice` (and `lineTotal` per item) is calculated when an order is created |
 | Sort orders by total amount | `GET /api/orders?sort=ASC` or `?sort=DESC` (default `DESC`)               |
 
-Order statuses: `WAITING_FOR_CONFIRMATION` (every new order), `PREPARING`, `DONE`.
+Order statuses move forward one step at a time; any other change is rejected with `409 Conflict`:
+
+```
+WAITING_FOR_CONFIRMATION  ->  PREPARING  ->  DONE
+   (every new order)
+```
+
 Payment options: `CASH`, `CARD_UPFRONT`, `CARD_ON_DELIVERY`.
 
 The sample data contains 5 buyers (ids 1-5) and 4 orders.
@@ -115,7 +121,8 @@ curl -u user:password -X PATCH http://localhost:8080/api/orders/5/status \
 ### Errors
 
 Errors are returned as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
-(`application/problem+json`): `400` for invalid input, `404` for an unknown order or buyer.
+(`application/problem+json`): `400` for invalid input, `404` for an unknown order or buyer,
+`409` for a status change that is not allowed.
 Validation errors list every invalid field:
 
 ```json
@@ -170,7 +177,8 @@ saves and loads them together with the order (`@MappedCollection`).
 
 - **Behaviour lives in the domain model (OOP).** `OrderItem.lineTotal()` and `Order.calculateTotal()`
   calculate the totals. Items can only be added through `Order.addItem()`, which keeps the total in sync,
-  `getItems()` is read-only and the status can only be changed through `Order.changeStatus()`.
+  `getItems()` is read-only and the status can only be changed through `Order.changeStatus()`,
+  which only allows the transitions defined by `OrderStatus.canChangeTo()`.
   `OrderItem` is an immutable value object.
 - **The total is calculated and stored.** It is calculated by the domain model when an order is created
   and stored in `total_price`, so orders can be sorted by total in the database (`ORDER BY`).
@@ -196,7 +204,7 @@ saves and loads them together with the order (`@MappedCollection`).
 
 | Level            | Tests                                                                 |
 |------------------|-----------------------------------------------------------------------|
-| Domain           | `OrderTest`, `OrderItemTest` (plain JUnit)                            |
+| Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest` (plain JUnit)         |
 | DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`             |
 | Manager          | `OrderManagerImplTest` (Mockito)                                      |
 | Repository / DB  | `OrderRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
