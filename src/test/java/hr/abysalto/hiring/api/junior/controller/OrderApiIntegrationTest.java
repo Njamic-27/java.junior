@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -97,6 +98,33 @@ class OrderApiIntegrationTest {
 	void rejectsUnknownSortDirection() throws Exception {
 		this.mockMvc.perform(get("/api/orders").param("sort", "sideways"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void changesOrderStatusAndKeepsItsItems() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/3/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"PREPARING\" }"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PREPARING"));
+
+		this.mockMvc.perform(get("/api/orders/3"))
+				.andExpect(jsonPath("$.status").value("PREPARING"))
+				.andExpect(jsonPath("$.items", hasSize(3)))
+				.andExpect(jsonPath("$.totalPrice").value(53.60));
+	}
+
+	@Test
+	void rejectsUnknownStatus() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/3/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"COOKING\" }"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void returnsNotFoundWhenChangingStatusOfUnknownOrder() throws Exception {
+		this.mockMvc.perform(patch("/api/orders/999/status").contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"status\": \"DONE\" }"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

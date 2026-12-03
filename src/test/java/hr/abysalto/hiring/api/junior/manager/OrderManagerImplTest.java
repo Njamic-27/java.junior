@@ -105,6 +105,28 @@ class OrderManagerImplTest {
 				.hasMessage("Order 99 not found");
 	}
 
+	@Test
+	void changeStatusSavesOrderWithNewStatus() {
+		when(this.orderRepository.findById(1L)).thenReturn(Optional.of(order(1L, 1L, 1L)));
+		when(this.orderRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+		when(this.buyerRepository.findAllById(Set.of(1L))).thenReturn(List.of(buyer(1L, "Jabba", "Hutt")));
+		when(this.buyerAddressRepository.findAllById(Set.of(1L))).thenReturn(List.of(address(1L, "Mos Eisley")));
+
+		OrderResponse response = this.orderManager.changeStatus(1L, OrderStatus.PREPARING);
+
+		assertThat(response.status()).isEqualTo(OrderStatus.PREPARING);
+		verify(this.orderRepository).save(any());
+	}
+
+	@Test
+	void changeStatusFailsForUnknownOrder() {
+		when(this.orderRepository.findById(99L)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> this.orderManager.changeStatus(99L, OrderStatus.DONE))
+				.isInstanceOf(ResourceNotFoundException.class);
+		verify(this.orderRepository, never()).save(any());
+	}
+
 	private static CreateOrderRequest createRequest(Long buyerId) {
 		return new CreateOrderRequest(buyerId, PaymentOption.CARD_ON_DELIVERY,
 				new AddressRequest("Alderaan", "Palace Avenue", "1"), "+385933333333", null, "EUR",

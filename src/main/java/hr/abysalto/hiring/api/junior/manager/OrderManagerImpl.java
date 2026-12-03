@@ -13,6 +13,7 @@ import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.model.BuyerAddress;
 import hr.abysalto.hiring.api.junior.model.Order;
+import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import hr.abysalto.hiring.api.junior.repository.BuyerAddressRepository;
 import hr.abysalto.hiring.api.junior.repository.BuyerRepository;
 import hr.abysalto.hiring.api.junior.repository.OrderRepository;
@@ -49,12 +50,24 @@ public class OrderManagerImpl implements OrderManager {
 
 	@Override
 	public OrderResponse getByNr(Long orderNr) {
-		return toResponses(List.of(findOrder(orderNr))).get(0);
+		return toResponse(findOrder(orderNr));
+	}
+
+	@Override
+	@Transactional
+	public OrderResponse changeStatus(Long orderNr, OrderStatus status) {
+		Order order = findOrder(orderNr);
+		order.changeStatus(status);
+		return toResponse(this.orderRepository.save(order));
 	}
 
 	private Order findOrder(Long orderNr) {
 		return this.orderRepository.findById(orderNr)
 				.orElseThrow(() -> new ResourceNotFoundException("Order", orderNr));
+	}
+
+	private OrderResponse toResponse(Order order) {
+		return toResponses(List.of(order)).get(0);
 	}
 
 	/**

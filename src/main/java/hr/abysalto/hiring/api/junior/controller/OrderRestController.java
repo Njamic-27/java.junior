@@ -5,6 +5,7 @@ import java.util.List;
 
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.UpdateOrderStatusRequest;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,5 +60,14 @@ public class OrderRestController {
 	@GetMapping("/{orderNr}")
 	public OrderResponse getByNr(@PathVariable Long orderNr) {
 		return this.orderManager.getByNr(orderNr);
+	}
+
+	@Operation(summary = "Change the status of an order", responses = {
+			@ApiResponse(description = "Success", responseCode = "200"),
+			@ApiResponse(description = "Unknown status", responseCode = "400"),
+			@ApiResponse(description = "Order not found", responseCode = "404") })
+	@PatchMapping("/{orderNr}/status")
+	public OrderResponse changeStatus(@PathVariable Long orderNr, @RequestBody UpdateOrderStatusRequest request) {
+		return this.orderManager.changeStatus(orderNr, request.status());
 	}
 }
