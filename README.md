@@ -203,6 +203,8 @@ saves and loads them together with the order (`@MappedCollection`).
   in H2 has no fraction digits (now `DECIMAL(12, 2)`).
 - **One error format.** Validation errors, unknown resources and malformed requests are returned
   as `ProblemDetail` by a single `@RestControllerAdvice`.
+- **Buyers with orders are kept.** Deleting a buyer that still has orders is refused with a message
+  instead of failing on the foreign key.
 - **KISS / YAGNI.** Spring Data JDBC as provided by the skeleton (no JPA), the existing `manager`
   naming kept, enums stored by name without custom converters, no features beyond the assignment
   in the core API.
@@ -217,10 +219,10 @@ saves and loads them together with the order (`@MappedCollection`).
 |------------------|-----------------------------------------------------------------------|
 | Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest` (plain JUnit)         |
 | DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`             |
-| Manager          | `OrderManagerImplTest` (Mockito)                                      |
+| Manager          | `OrderManagerImplTest`, `BuyerManagerImplTest` (Mockito)              |
 | Repository / DB  | `OrderRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
 | Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |
-| End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
+| End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest`, `BuyerPagesIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
 
 Every pull request is built and tested by GitHub Actions (`.github/workflows/build.yml`).
 
