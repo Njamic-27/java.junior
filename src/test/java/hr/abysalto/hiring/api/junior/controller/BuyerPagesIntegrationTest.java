@@ -30,6 +30,34 @@ class BuyerPagesIntegrationTest {
 	private MockMvc mockMvc;
 
 	@Test
+	void newBuyerFormIsRendered() throws Exception {
+		this.mockMvc.perform(get("/buyer/addnew"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("<title>Buyers</title>")))
+				.andExpect(content().string(containsString("Add new buyer")))
+				.andExpect(content().string(containsString("name=\"firstName\"")));
+	}
+
+	@Test
+	void newBuyerIsSavedAndListed() throws Exception {
+		this.mockMvc.perform(post("/buyer/save")
+						.param("firstName", "Obi-Wan")
+						.param("lastName", "Kenobi"))
+				.andExpect(redirectedUrl("/buyer/"));
+
+		this.mockMvc.perform(get("/buyer/"))
+				.andExpect(content().string(containsString("Kenobi")));
+	}
+
+	@Test
+	void updateFormShowsExistingBuyer() throws Exception {
+		this.mockMvc.perform(get("/buyer/showFormForUpdate/2"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Update buyer")))
+				.andExpect(content().string(containsString("value=\"Skywalker\"")));
+	}
+
+	@Test
 	void buyerWithoutOrdersCanBeDeleted() throws Exception {
 		this.mockMvc.perform(post("/buyer/deleteBuyer/3"))
 				.andExpect(redirectedUrl("/buyer/"))

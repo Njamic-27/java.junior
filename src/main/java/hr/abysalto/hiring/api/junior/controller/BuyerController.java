@@ -44,7 +44,7 @@ public class BuyerController {
 	public String addNewBuyer(Model model) {
 		Buyer buyer = new Buyer();
 		model.addAttribute("buyer", buyer);
-		return "buyer/newbuyer";
+		return "buyer/form";
 	}
 
 	@PostMapping("/save")
@@ -57,7 +57,7 @@ public class BuyerController {
 	public String updateForm(@PathVariable(value = "id") long id, Model model) {
 		Buyer buyer = this.buyerManager.getById(id);
 		model.addAttribute("buyer", buyer);
-		return "buyer/updatebuyer";
+		return "buyer/form";
 	}
 
 	@PostMapping("/deleteBuyer/{id}")
