@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -14,8 +15,9 @@ import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Aggregate root of a restaurant order. Items can only be added through {@link #addItem(OrderItem)},
- * which keeps the total price in sync with the items.
+ * Aggregate root of a restaurant order. A new order waits for confirmation. Items can only be added
+ * through {@link #addItem(OrderItem)}, which keeps the total price in sync with the items, and the
+ * status can only be changed through {@link #changeStatus(OrderStatus)}.
  */
 @Getter
 @Setter
@@ -24,7 +26,8 @@ public class Order {
 	@Id
 	private Long orderNr;
 	private Long buyerId;
-	private OrderStatus orderStatus;
+	@Setter(AccessLevel.NONE)
+	private OrderStatus orderStatus = OrderStatus.WAITING_FOR_CONFIRMATION;
 	private LocalDateTime orderTime;
 	private PaymentOption paymentOption;
 	private Long deliveryAddressId;
@@ -36,6 +39,10 @@ public class Order {
 	@Setter(AccessLevel.NONE)
 	@MappedCollection(idColumn = "ORDER_NR", keyColumn = "ITEM_NR")
 	private List<OrderItem> items = new ArrayList<>();
+
+	public void changeStatus(OrderStatus newStatus) {
+		this.orderStatus = Objects.requireNonNull(newStatus, "Order status must not be null");
+	}
 
 	public List<OrderItem> getItems() {
 		return Collections.unmodifiableList(this.items);

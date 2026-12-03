@@ -42,7 +42,7 @@ class OrderRepositoryTest {
 	void savesOrderTogetherWithItsItems() {
 		Order order = new Order();
 		order.setBuyerId(2L);
-		order.setOrderStatus(OrderStatus.PREPARING);
+		order.changeStatus(OrderStatus.PREPARING);
 		order.setOrderTime(LocalDateTime.of(2026, 12, 3, 12, 0));
 		order.setPaymentOption(PaymentOption.CARD_UPFRONT);
 		order.setDeliveryAddressId(2L);
