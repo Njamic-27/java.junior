@@ -63,6 +63,14 @@ class OrderRepositoryTest {
 	}
 
 	@Test
+	void findsOrdersWithStatusSortedByTotal() {
+		List<Order> orders = this.orderRepository.findByOrderStatus(
+				OrderStatus.WAITING_FOR_CONFIRMATION, Sort.by(Sort.Direction.DESC, "totalPrice"));
+
+		assertThat(orders).extracting(Order::getOrderNr).containsExactly(3L, 4L);
+	}
+
+	@Test
 	void knowsWhichBuyersHaveOrders() {
 		assertThat(this.orderRepository.existsByBuyerId(1L)).isTrue();
 		assertThat(this.orderRepository.existsByBuyerId(3L)).isFalse();

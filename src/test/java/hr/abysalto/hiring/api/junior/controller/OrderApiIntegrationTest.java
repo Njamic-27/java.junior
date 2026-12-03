@@ -95,6 +95,21 @@ class OrderApiIntegrationTest {
 	}
 
 	@Test
+	void filtersOrdersByStatus() throws Exception {
+		this.mockMvc.perform(get("/api/orders")
+						.param("status", "WAITING_FOR_CONFIRMATION")
+						.param("sort", "ASC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].orderNr", contains(4, 3)));
+	}
+
+	@Test
+	void rejectsUnknownStatusFilter() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("status", "COOKING"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void rejectsUnknownSortDirection() throws Exception {
 		this.mockMvc.perform(get("/api/orders").param("sort", "sideways"))
 				.andExpect(status().isBadRequest());

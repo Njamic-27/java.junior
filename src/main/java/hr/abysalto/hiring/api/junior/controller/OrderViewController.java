@@ -38,7 +38,7 @@ public class OrderViewController {
 
 	@GetMapping
 	public String list(@RequestParam(defaultValue = "DESC") Sort.Direction sort, Model model) {
-		model.addAttribute("orders", this.orderManager.getAllSortedByTotal(sort));
+		model.addAttribute("orders", this.orderManager.getOrders(null, sort));
 		model.addAttribute("sort", sort);
 		return "order/index";
 	}

@@ -54,7 +54,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void listShowsOrdersSortedByTotalDescendingByDefault() throws Exception {
-		when(this.orderManager.getAllSortedByTotal(Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+		when(this.orderManager.getOrders(null, Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
 		this.mockMvc.perform(get("/orders"))
 				.andExpect(status().isOk())
@@ -68,7 +68,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void listCanBeSortedAscending() throws Exception {
-		when(this.orderManager.getAllSortedByTotal(Sort.Direction.ASC)).thenReturn(List.of());
+		when(this.orderManager.getOrders(null, Sort.Direction.ASC)).thenReturn(List.of());
 
 		this.mockMvc.perform(get("/orders").param("sort", "ASC"))
 				.andExpect(status().isOk())

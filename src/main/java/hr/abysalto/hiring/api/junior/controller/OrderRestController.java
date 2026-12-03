@@ -7,6 +7,7 @@ import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
 import hr.abysalto.hiring.api.junior.dto.UpdateOrderStatusRequest;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
+import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -46,14 +47,16 @@ public class OrderRestController {
 		return ResponseEntity.created(location).body(order);
 	}
 
-	@Operation(summary = "Get all orders sorted by total amount", responses = {
+	@Operation(summary = "Get orders sorted by total amount, optionally only those with a given status", responses = {
 			@ApiResponse(description = "Success", responseCode = "200"),
-			@ApiResponse(description = "Invalid sort direction", responseCode = "400") })
+			@ApiResponse(description = "Invalid sort direction or status", responseCode = "400") })
 	@GetMapping
 	public List<OrderResponse> getAll(
 			@Parameter(description = "Sort direction by total amount: ASC or DESC")
-			@RequestParam(defaultValue = "DESC") Sort.Direction sort) {
-		return this.orderManager.getAllSortedByTotal(sort);
+			@RequestParam(defaultValue = "DESC") Sort.Direction sort,
+			@Parameter(description = "Only orders with this status; all orders when omitted")
+			@RequestParam(required = false) OrderStatus status) {
+		return this.orderManager.getOrders(status, sort);
 	}
 
 	@Operation(summary = "Get an order by its number", responses = {
