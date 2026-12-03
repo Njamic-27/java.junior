@@ -26,15 +26,10 @@ public class BuyerController {
 	private final BuyerManager buyerManager;
 
 	@Operation(summary = "Get all buyers", responses = {
-			@ApiResponse(description = "Success", responseCode = "200", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Buyer.class)))),
-			@ApiResponse(description = "Error", responseCode = "500", content = @Content(mediaType = "application/json")) })
+			@ApiResponse(description = "Success", responseCode = "200", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Buyer.class)))) })
 	@GetMapping("/list")
-	public ResponseEntity list() {
-		try {
-			return ResponseEntity.ok(this.buyerManager.getAllBuyers());
-		} catch (Exception ex) {
-			return ResponseEntity.internalServerError().body(ex);
-		}
+	public ResponseEntity<Iterable<Buyer>> list() {
+		return ResponseEntity.ok(this.buyerManager.getAllBuyers());
 	}
 
 	@GetMapping("/")
@@ -44,14 +39,14 @@ public class BuyerController {
 	}
 
 	@GetMapping("/addnew")
-	public String addNewEmployee(Model model) {
+	public String addNewBuyer(Model model) {
 		Buyer buyer = new Buyer();
 		model.addAttribute("buyer", buyer);
 		return "buyer/newbuyer";
 	}
 
 	@PostMapping("/save")
-	public String sabeBuyer(@ModelAttribute("buyer") Buyer buyer) {
+	public String saveBuyer(@ModelAttribute("buyer") Buyer buyer) {
 		this.buyerManager.save(buyer);
 		return "redirect:/buyer/";
 	}
