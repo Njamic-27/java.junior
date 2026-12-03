@@ -83,18 +83,27 @@ class OrderManagerImplTest {
 	}
 
 	@Test
-	void getAllSortedByTotalLoadsBuyersAndAddressesOnceForAllOrders() {
+	void getOrdersLoadsBuyersAndAddressesOnceForAllOrders() {
 		when(this.orderRepository.findAll(Sort.by(Sort.Direction.ASC, "totalPrice"))).thenReturn(List.of(order(1L, 1L, 1L), order(2L, 2L, 2L)));
 		when(this.buyerRepository.findAllById(Set.of(1L, 2L)))
 				.thenReturn(List.of(buyer(1L, "Jabba", "Hutt"), buyer(2L, "Anakin", "Skywalker")));
 		when(this.buyerAddressRepository.findAllById(Set.of(1L, 2L)))
 				.thenReturn(List.of(address(1L, "Mos Eisley"), address(2L, "Coruscant")));
 
-		List<OrderResponse> responses = this.orderManager.getAllSortedByTotal(Sort.Direction.ASC);
+		List<OrderResponse> responses = this.orderManager.getOrders(null, Sort.Direction.ASC);
 
 		assertThat(responses).extracting(OrderResponse::buyerName).containsExactly("Jabba Hutt", "Anakin Skywalker");
 		assertThat(responses).extracting(response -> response.deliveryAddress().city())
 				.containsExactly("Mos Eisley", "Coruscant");
+	}
+
+	@Test
+	void getOrdersWithStatusOnlyLoadsOrdersWithThatStatus() {
+		Sort byTotal = Sort.by(Sort.Direction.DESC, "totalPrice");
+		when(this.orderRepository.findByOrderStatus(OrderStatus.DONE, byTotal)).thenReturn(List.of());
+
+		assertThat(this.orderManager.getOrders(OrderStatus.DONE, Sort.Direction.DESC)).isEmpty();
+		verify(this.orderRepository, never()).findAll(byTotal);
 	}
 
 	@Test

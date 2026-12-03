@@ -1,6 +1,7 @@
 package hr.abysalto.hiring.api.junior.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -40,6 +41,14 @@ class OrderPagesIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Leia Organa")))
 				.andExpect(content().string(containsString("53.60 EUR")));
+	}
+
+	@Test
+	void orderListCanBeFilteredByStatus() throws Exception {
+		this.mockMvc.perform(get("/orders").param("status", "DONE"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Jabba Hutt")))
+				.andExpect(content().string(not(containsString("Leia Organa"))));
 	}
 
 	@Test

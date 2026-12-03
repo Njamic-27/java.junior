@@ -37,9 +37,12 @@ public class OrderViewController {
 	private final Validator validator;
 
 	@GetMapping
-	public String list(@RequestParam(defaultValue = "DESC") Sort.Direction sort, Model model) {
-		model.addAttribute("orders", this.orderManager.getAllSortedByTotal(sort));
+	public String list(@RequestParam(defaultValue = "DESC") Sort.Direction sort,
+			@RequestParam(required = false) OrderStatus status, Model model) {
+		model.addAttribute("orders", this.orderManager.getOrders(status, sort));
 		model.addAttribute("sort", sort);
+		model.addAttribute("status", status);
+		model.addAttribute("statuses", OrderStatus.values());
 		return "order/index";
 	}
 

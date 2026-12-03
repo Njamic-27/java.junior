@@ -54,7 +54,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void listShowsOrdersSortedByTotalDescendingByDefault() throws Exception {
-		when(this.orderManager.getAllSortedByTotal(Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+		when(this.orderManager.getOrders(null, Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
 		this.mockMvc.perform(get("/orders"))
 				.andExpect(status().isOk())
@@ -68,13 +68,34 @@ class OrderViewControllerTest {
 
 	@Test
 	void listCanBeSortedAscending() throws Exception {
-		when(this.orderManager.getAllSortedByTotal(Sort.Direction.ASC)).thenReturn(List.of());
+		when(this.orderManager.getOrders(null, Sort.Direction.ASC)).thenReturn(List.of());
 
 		this.mockMvc.perform(get("/orders").param("sort", "ASC"))
 				.andExpect(status().isOk())
 				.andExpect(model().attribute("sort", Sort.Direction.ASC))
-				.andExpect(content().string(containsString("No orders yet.")))
+				.andExpect(content().string(containsString("No orders found.")))
 				.andExpect(content().string(containsString("/orders?sort=DESC")));
+	}
+
+	@Test
+	void listCanBeFilteredByStatusKeepingItWhenSorting() throws Exception {
+		when(this.orderManager.getOrders(OrderStatus.PREPARING, Sort.Direction.DESC))
+				.thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+
+		this.mockMvc.perform(get("/orders").param("status", "PREPARING"))
+				.andExpect(status().isOk())
+				.andExpect(model().attribute("status", OrderStatus.PREPARING))
+				.andExpect(content().string(containsString("<option value=\"PREPARING\" selected=\"selected\">")))
+				.andExpect(content().string(containsString("/orders?sort=ASC&amp;status=PREPARING")));
+	}
+
+	@Test
+	void emptyStatusFilterShowsAllOrders() throws Exception {
+		when(this.orderManager.getOrders(null, Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.DONE)));
+
+		this.mockMvc.perform(get("/orders").param("status", "").param("sort", "DESC"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Leia Organa")));
 	}
 
 	@Test

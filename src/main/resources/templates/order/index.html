@@ -9,6 +9,17 @@
         <a th:href="@{/orders/new}" class="btn btn-primary">New order</a>
     </div>
 
+    <form th:action="@{/orders}" method="get" class="form-inline mb-3">
+        <input type="hidden" name="sort" th:value="${sort}">
+        <label for="status" class="mr-2">Status</label>
+        <select id="status" name="status" class="form-control mr-2">
+            <option value="">All</option>
+            <option th:each="option : ${statuses}" th:value="${option}" th:text="${option}"
+                    th:selected="${option == status}">STATUS</option>
+        </select>
+        <button type="submit" class="btn btn-outline-secondary">Filter</button>
+    </form>
+
     <table class="table table-striped">
         <thead>
         <tr>
@@ -19,7 +30,8 @@
             <th>Payment</th>
             <th>Items</th>
             <th class="text-right">
-                <a id="sort-by-total" th:href="@{/orders(sort=${sort.name() == 'DESC'} ? 'ASC' : 'DESC')}"
+                <a id="sort-by-total" th:with="nextSort=${sort.name() == 'DESC'} ? 'ASC' : 'DESC'"
+                   th:href="${status == null} ? @{/orders(sort=${nextSort})} : @{/orders(sort=${nextSort}, status=${status})}"
                    title="Sort by total amount">
                     Total <span th:text="${sort.name() == 'DESC'} ? '▼' : '▲'">▼</span>
                 </a>
@@ -37,7 +49,7 @@
             <td class="text-right"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></td>
         </tr>
         <tr th:if="${#lists.isEmpty(orders)}">
-            <td colspan="7" class="text-center">No orders yet.</td>
+            <td colspan="7" class="text-center">No orders found.</td>
         </tr>
         </tbody>
     </table>

@@ -44,8 +44,12 @@ public class OrderManagerImpl implements OrderManager {
 	}
 
 	@Override
-	public List<OrderResponse> getAllSortedByTotal(Sort.Direction direction) {
-		return toResponses(this.orderRepository.findAll(Sort.by(direction, "totalPrice")));
+	public List<OrderResponse> getOrders(OrderStatus status, Sort.Direction direction) {
+		Sort byTotal = Sort.by(direction, "totalPrice");
+		List<Order> orders = status == null
+				? this.orderRepository.findAll(byTotal)
+				: this.orderRepository.findByOrderStatus(status, byTotal);
+		return toResponses(orders);
 	}
 
 	@Override

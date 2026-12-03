@@ -47,6 +47,7 @@ makes the browser ask for the credentials above.
 | Change order status         | `PATCH /api/orders/{orderNr}/status`                                      |
 | Calculate the order total   | `totalPrice` (and `lineTotal` per item) is calculated when an order is created |
 | Sort orders by total amount | `GET /api/orders?sort=ASC` or `?sort=DESC` (default `DESC`)               |
+| Filter by status (extra)    | `GET /api/orders?status=PREPARING`, can be combined with `sort`           |
 
 Order statuses move forward one step at a time; any other change is rejected with `409 Conflict`:
 
@@ -105,6 +106,12 @@ List orders sorted by total amount, cheapest first:
 curl -u user:password "http://localhost:8080/api/orders?sort=ASC"
 ```
 
+Only orders waiting for confirmation, most expensive first:
+
+```bash
+curl -u user:password "http://localhost:8080/api/orders?status=WAITING_FOR_CONFIRMATION&sort=DESC"
+```
+
 Get one order:
 
 ```bash
@@ -144,7 +151,8 @@ Validation errors list every invalid field:
 
 Thymeleaf pages on top of the same `OrderManager` as the REST API:
 
-- `/orders` - all orders; click the **Total** column header to switch between descending and ascending order
+- `/orders` - all orders; filter them by status and click the **Total** column header to switch between
+  descending and ascending order
 - `/orders/{orderNr}` - order details with items, line totals and the total, and a button to move the order
   to its next status
 - `/orders/new` - form for a new order (buyer, payment, delivery address, contact, note, up to 5 items);
