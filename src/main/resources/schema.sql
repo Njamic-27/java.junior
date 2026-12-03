@@ -12,15 +12,17 @@ CREATE TABLE buyer_address (
     home_number varchar(100) NULL
 );
 
-CREATE TABLE "order" (
+CREATE TABLE orders (
     order_nr INT auto_increment PRIMARY KEY,
-    buyer_id int NOT NULL,
+    buyer_id INT NOT NULL,
     order_status varchar(32) NOT NULL,
-    order_time datetime NOT NULL,
+    order_time TIMESTAMP NOT NULL,
+    payment_option varchar(32) NOT NULL,
     delivery_address_id INT NOT NULL,
-    contact_number varchar(100) NULL,
-    currency varchar(50) NULL,
-    total_price decimal,
+    contact_number varchar(30) NOT NULL,
+    note varchar(500) NULL,
+    currency varchar(3) NOT NULL,
+    total_price DECIMAL(12, 2) NOT NULL,
     CONSTRAINT FK_order_to_buyer FOREIGN KEY (buyer_id) REFERENCES buyer (buyer_id),
     CONSTRAINT FK_order_to_delivery_address FOREIGN KEY (delivery_address_id) REFERENCES buyer_address (buyer_address_id)
 );
@@ -33,5 +35,5 @@ CREATE TABLE order_item (
     quantity smallint NOT NULL,
     price decimal,
     CONSTRAINT UC_order_items UNIQUE (order_item_id, order_nr),
-    CONSTRAINT FK_order_item_to_order FOREIGN KEY (order_nr) REFERENCES "order" (order_nr)
+    CONSTRAINT FK_order_item_to_order FOREIGN KEY (order_nr) REFERENCES orders (order_nr)
 );
