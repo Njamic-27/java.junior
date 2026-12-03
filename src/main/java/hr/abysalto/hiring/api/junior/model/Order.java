@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,7 +18,8 @@ import org.springframework.data.relational.core.mapping.Table;
 /**
  * Aggregate root of a restaurant order. A new order waits for confirmation. Items can only be added
  * through {@link #addItem(OrderItem)}, which keeps the total price in sync with the items, and the
- * status can only be changed through {@link #changeStatus(OrderStatus)}.
+ * status can only be changed through {@link #changeStatus(OrderStatus)}, following the allowed
+ * transitions of {@link OrderStatus}.
  */
 @Getter
 @Setter
@@ -41,7 +43,11 @@ public class Order {
 	private List<OrderItem> items = new ArrayList<>();
 
 	public void changeStatus(OrderStatus newStatus) {
-		this.orderStatus = Objects.requireNonNull(newStatus, "Order status must not be null");
+		Objects.requireNonNull(newStatus, "Order status must not be null");
+		if (!this.orderStatus.canChangeTo(newStatus)) {
+			throw new InvalidStatusTransitionException(this.orderStatus, newStatus);
+		}
+		this.orderStatus = newStatus;
 	}
 
 	public List<OrderItem> getItems() {

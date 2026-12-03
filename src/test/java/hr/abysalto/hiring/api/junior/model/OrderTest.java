@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 
+import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
+
 import org.junit.jupiter.api.Test;
 
 class OrderTest {
@@ -21,6 +23,26 @@ class OrderTest {
 		order.changeStatus(OrderStatus.PREPARING);
 
 		assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PREPARING);
+	}
+
+	@Test
+	void orderGoesThroughAllStatusesInOrder() {
+		Order order = new Order();
+
+		order.changeStatus(OrderStatus.PREPARING);
+		order.changeStatus(OrderStatus.DONE);
+
+		assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.DONE);
+	}
+
+	@Test
+	void changeStatusRejectsInvalidTransitionAndKeepsStatus() {
+		Order order = new Order();
+
+		assertThatThrownBy(() -> order.changeStatus(OrderStatus.DONE))
+				.isInstanceOf(InvalidStatusTransitionException.class)
+				.hasMessage("Order status cannot change from WAITING_FOR_CONFIRMATION to DONE");
+		assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.WAITING_FOR_CONFIRMATION);
 	}
 
 	@Test

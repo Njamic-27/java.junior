@@ -16,6 +16,7 @@ import hr.abysalto.hiring.api.junior.dto.AddressRequest;
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderItemRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.model.BuyerAddress;
@@ -116,6 +117,15 @@ class OrderManagerImplTest {
 
 		assertThat(response.status()).isEqualTo(OrderStatus.PREPARING);
 		verify(this.orderRepository).save(any());
+	}
+
+	@Test
+	void changeStatusDoesNotSaveInvalidTransition() {
+		when(this.orderRepository.findById(1L)).thenReturn(Optional.of(order(1L, 1L, 1L)));
+
+		assertThatThrownBy(() -> this.orderManager.changeStatus(1L, OrderStatus.DONE))
+				.isInstanceOf(InvalidStatusTransitionException.class);
+		verify(this.orderRepository, never()).save(any());
 	}
 
 	@Test
