@@ -902,3 +902,9 @@ th.sorted .sort-link .bi {
 .dot-waiting_for_confirmation { background: var(--saffron); }
 .dot-preparing { background: var(--flame); }
 .dot-done { background: var(--basil); }
+
+/* Order list while a new sort order or filter is loading */
+[data-live-list][aria-busy="true"] .order-table {
+    opacity: .55;
+    transition: opacity .15s .1s;
+}

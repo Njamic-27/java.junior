@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('Orders')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar('orders')}"></nav>
-<main class="page container-xl">
+<main class="page container-xl" data-live-list>
     <div class="page-header">
         <div>
             <h1>Orders</h1>
@@ -13,8 +13,6 @@
     </div>
 
     <form th:action="@{/orders}" method="get" class="panel filter-panel" novalidate aria-label="Filter orders">
-        <input type="hidden" name="sortBy" th:value="${criteria.sortBy}">
-        <input type="hidden" name="sort" th:value="${criteria.sort}">
 
         <div class="filter-grid">
             <fieldset class="filter-status">
@@ -93,6 +91,8 @@
                 </a>
             </div>
         </div>
+        <input type="hidden" name="sortBy" th:value="${criteria.sortBy}">
+        <input type="hidden" name="sort" th:value="${criteria.sort}">
     </form>
 
     <div class="panel table-responsive">

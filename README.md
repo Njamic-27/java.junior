@@ -191,6 +191,9 @@ Thymeleaf pages on top of the same `OrderManager` as the REST API, styled with B
     filters are kept while sorting, **Clear** shows how many are active and removes them,
     an invalid range is highlighted in red
   - a row opens the order when clicked
+  - status and payment choices apply as soon as they are clicked, and sorting and filtering replace
+    the list in place (the page keeps its scroll position); the address bar is updated, so a filtered
+    list can be bookmarked and Back works. Without JavaScript the same links and form load the page
 - **`/orders/{orderNr}`** - order details: a progress bar of the status (waiting, preparing, done) with
   a button that moves the order to its next status, items with line totals and the total, delivery
   address, contact number, note and payment option
