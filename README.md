@@ -30,13 +30,14 @@ and filled with sample data from `src/main/resources/data.sql` on startup.
 | What       | URL                                           | Credentials         |
 |------------|-----------------------------------------------|---------------------|
 | Swagger UI | http://localhost:8080/swagger-ui/index.html   | none                |
-| Orders UI  | http://localhost:8080/ (redirects to /orders) | `user` / `password` |
+| Orders UI  | http://localhost:8080/ (login, then /orders)  | `user` / `password` |
 | Orders API | http://localhost:8080/api/orders              | `user` / `password` |
 | Buyers UI  | http://localhost:8080/buyer/                  | `user` / `password` |
 | Health     | http://localhost:8080/actuator/health         | `user` / `password` |
 
-The API uses HTTP Basic authentication. Swagger UI itself is public; the first "Try it out" call
-makes the browser ask for the credentials above.
+The pages use a login form (`/login`, with a Log out button in the navigation), the API uses
+HTTP Basic authentication. Swagger UI itself is public; the first "Try it out" call makes the browser
+ask for the credentials above.
 
 ## Orders API
 
@@ -57,7 +58,8 @@ WAITING_FOR_CONFIRMATION  ->  PREPARING  ->  DONE
    (every new order)
 ```
 
-Payment options: `CASH`, `CARD_UPFRONT`, `CARD_ON_DELIVERY`.
+Payment options: `CASH`, `CARD_UPFRONT`, `CARD_ON_DELIVERY`. The API and the database use these names;
+the pages show readable labels ("Card on delivery", "Waiting for confirmation").
 
 The sample data contains 5 buyers (ids 1-5) and 10 orders.
 
@@ -174,21 +176,33 @@ Validation errors list every invalid field:
 
 ## Orders UI
 
-Thymeleaf pages on top of the same `OrderManager` as the REST API:
+Thymeleaf pages on top of the same `OrderManager` as the REST API, styled with Bootstrap 5:
 
-- `/orders` - all orders; filter them by status and click the **Total** column header to switch between
-  descending and ascending order
-- `/orders/{orderNr}` - order details with items, line totals and the total, and a button to move the order
-  to its next status
-- `/orders/new` - form for a new order (buyer, payment, delivery address, contact, note, up to 5 items);
-  it is validated by the same rules as the API
+- **`/orders`** - the order list
+  - every column header sorts the list (order number, buyer, order time, status, payment, items, total);
+    clicking the active column again reverses the direction
+  - a filter panel for buyer name, status, payment option, order date range and total range;
+    filters are kept while sorting, **Clear** shows how many are active and removes them,
+    an invalid range is highlighted in red
+  - a summary above the list with the number of listed orders per status and their total;
+    clicking a status shows only orders with that status
+  - a row opens the order when clicked
+- **`/orders/{orderNr}`** - order details: a progress bar of the status (waiting, preparing, done) with
+  a button that moves the order to its next status, items with line totals and the total, delivery
+  address, contact number, note and payment option
+- **`/orders/new`** - the new order form: item rows are added and removed as needed and the total
+  is shown while typing. Empty or invalid fields turn red with a message underneath, in the browser
+  before the form is sent and again after the server has validated it with the same rules as the API
+- **`/buyer/`** - buyers: list, add, update and delete (a buyer that still has orders is kept);
+  first and last name are required
+- **`/login`** - login page; a wrong username or password highlights the fields
 
 ## Project structure
 
 ```
 src/main/java/hr/abysalto/hiring/api/junior
 ├── configuration   Spring Security, Swagger and web configuration
-├── controller      OrderRestController (/api/orders), OrderViewController and BuyerController (Thymeleaf), PingController
+├── controller      OrderRestController (/api/orders), OrderViewController, BuyerController and LoginController (Thymeleaf), PingController
 ├── manager         service layer: OrderManager / OrderManagerImpl, BuyerManager / BuyerManagerImpl
 ├── repository      Spring Data JDBC repositories
 ├── model           domain model: Order (aggregate root), OrderItem, OrderStatus, PaymentOption, Buyer, BuyerAddress
@@ -197,7 +211,8 @@ src/main/java/hr/abysalto/hiring/api/junior
 src/main/resources
 ├── schema.sql      database schema
 ├── data.sql        sample data
-└── templates       Thymeleaf pages
+├── templates       Thymeleaf pages and shared fragments (layout, sortable column header)
+└── static          app.css (shared design) and app.js (form validation, item rows, confirmations)
 ```
 
 A request flows `controller -> manager -> repository`. Controllers only translate HTTP to manager calls,
@@ -231,6 +246,19 @@ saves and loads them together with the order (`@MappedCollection`).
   express, so `OrderRepository` has a custom fragment (`OrderSearchRepositoryImpl`) that builds the query
   from `OrderSearchCriteria`. Filter values are bound as parameters and `ORDER BY` is chosen from a fixed
   set of expressions, so user input never becomes SQL.
+- **Sort and filter links are built in one place.** `OrderSearchCriteria` knows how to sort by another
+  column (`sortedBy`), select a status (`toggledStatus`), drop the filters (`withoutFilters`) and turn
+  itself into a URL (`toUrl`), so every link on the list page keeps the other criteria.
+- **Validation rules are written once.** The new order form is converted to the same `CreateOrderRequest`
+  as the API and validated with its annotations; `OrderForm.fieldOf` maps each error back to the form
+  field it belongs to. The browser checks the same rules (`required`, `min`, `pattern`) before sending,
+  so mistakes are shown at once, but the server stays the source of truth, also for the total.
+- **Readable labels in the enums.** `OrderStatus` and `PaymentOption` carry the label shown on the pages,
+  so templates do not repeat text and the API keeps stable names.
+- **Totals per currency.** The summary above the list adds totals per currency, because amounts in
+  different currencies cannot be added together.
+- **No CDN for the front end.** Bootstrap and Bootstrap Icons are served by the application as WebJars;
+  styles and scripts are public so the login page can use them.
 - **DTOs at the API boundary.** Entities are never exposed. Each DTO owns its mapping
   (`toOrder()`, `from(...)`), so the mapping is written once (DRY).
 - **No N+1 queries.** For a list of orders, buyers and delivery addresses are loaded with one query each.
@@ -255,12 +283,12 @@ saves and loads them together with the order (`@MappedCollection`).
 
 | Level            | Tests                                                                 |
 |------------------|-----------------------------------------------------------------------|
-| Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest` (plain JUnit)         |
-| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest` |
+| Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest`, `DisplayLabelTest` (plain JUnit) |
+| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest`, `OrderSummaryTest` |
 | Manager          | `OrderManagerImplTest`, `BuyerManagerImplTest` (Mockito)              |
 | Repository / DB  | `OrderRepositoryTest`, `OrderSearchRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
 | Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |
-| End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest`, `BuyerPagesIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
+| End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest`, `BuyerPagesIntegrationTest`, `LoginTest`, `StaticResourcesTest` (`@SpringBootTest` + MockMvc on the seeded database) |
 
 Every pull request is built and tested by GitHub Actions (`.github/workflows/build.yml`).
 
@@ -272,4 +300,5 @@ and merged into `main` through pull requests. Commit messages start with the bra
 
 ## Tech stack
 
-Java 17, Spring Boot 3.4, Spring Data JDBC, H2, Spring Security, Thymeleaf, springdoc-openapi, Lombok.
+Java 17, Spring Boot 3.4, Spring Data JDBC, H2, Spring Security, Thymeleaf, Bootstrap 5 (WebJars),
+springdoc-openapi, Lombok.
