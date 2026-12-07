@@ -24,6 +24,9 @@
                th:attr="aria-current=${active == 'orders'} ? 'page'">Orders</a>
             <a class="nav-link" th:href="@{/buyer/}" th:classappend="${active == 'buyers'} ? 'active'"
                th:attr="aria-current=${active == 'buyers'} ? 'page'">Buyers</a>
+            <form th:action="@{/logout}" method="post" class="nav-logout">
+                <button type="submit" class="nav-link"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button>
+            </form>
         </div>
     </div>
 </nav>

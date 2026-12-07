@@ -8,6 +8,7 @@ import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderForm;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
+import hr.abysalto.hiring.api.junior.dto.OrderSummary;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.manager.BuyerManager;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
@@ -54,7 +55,9 @@ public class OrderViewController {
 		OrderSearchCriteria shownCriteria = criteria == null ? OrderSearchCriteria.all() : criteria;
 		model.addAttribute("criteria", shownCriteria);
 		model.addAttribute("filterErrors", filterErrors);
-		model.addAttribute("orders", filterErrors.isEmpty() ? this.orderManager.search(shownCriteria) : List.of());
+		List<OrderResponse> orders = filterErrors.isEmpty() ? this.orderManager.search(shownCriteria) : List.of();
+		model.addAttribute("orders", orders);
+		model.addAttribute("summary", OrderSummary.from(orders));
 		model.addAttribute("statuses", OrderStatus.values());
 		model.addAttribute("paymentOptions", PaymentOption.values());
 		return "order/index";
@@ -125,6 +128,7 @@ public class OrderViewController {
 	}
 
 	private String orderFormPage(Model model) {
+		((OrderForm) model.getAttribute("orderForm")).keepOneItemRow();
 		model.addAttribute("buyers", this.buyerManager.getAllBuyers());
 		model.addAttribute("paymentOptions", PaymentOption.values());
 		return "order/new";

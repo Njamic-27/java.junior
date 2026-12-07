@@ -207,7 +207,7 @@ class OrderViewControllerTest {
 	}
 
 	@Test
-	void newOrderPageShowsBuyersAndEmptyItemRows() throws Exception {
+	void newOrderPageShowsBuyersAndOneEmptyItemRow() throws Exception {
 		when(this.buyerManager.getAllBuyers()).thenReturn(List.of(buyer()));
 
 		this.mockMvc.perform(get("/orders/new"))
@@ -215,7 +215,10 @@ class OrderViewControllerTest {
 				.andExpect(view().name("order/new"))
 				.andExpect(content().string(containsString("Leia Organa")))
 				.andExpect(content().string(containsString("<option value=\"CARD_ON_DELIVERY\">Card on delivery</option>")))
-				.andExpect(content().string(containsString("items[4].price")));
+				.andExpect(content().string(containsString("name=\"items[0].price\"")))
+				.andExpect(content().string(not(containsString("name=\"items[1].price\""))))
+				.andExpect(content().string(containsString("id=\"item-row-template\"")))
+				.andExpect(content().string(containsString("data-add-item")));
 	}
 
 	@Test
@@ -236,6 +239,18 @@ class OrderViewControllerTest {
 				.andExpect(content().string(not(containsString("id=\"city\" type=\"text\" class=\"form-control is-invalid\""))));
 
 		verifyNoInteractions(this.orderManager);
+	}
+
+	@Test
+	void invalidOrderKeepsTheItemRowsThatWereSent() throws Exception {
+		when(this.buyerManager.getAllBuyers()).thenReturn(List.of(buyer()));
+
+		this.mockMvc.perform(post("/orders")
+						.param("items[0].name", "Tiramisu")
+						.param("items[1].name", "Lemonade")
+						.param("items[2].name", "Burger"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("name=\"items[2].name\" value=\"Burger\"")));
 	}
 
 	@Test

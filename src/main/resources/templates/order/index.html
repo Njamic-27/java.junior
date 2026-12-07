@@ -12,6 +12,24 @@
         <a th:href="@{/orders/new}" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New order</a>
     </div>
 
+    <section class="panel summary" aria-label="Summary of the listed orders">
+        <a th:each="option : ${statuses}" class="summary-item"
+           th:classappend="|summary-${#strings.toLowerCase(option.name())}${criteria.status == option ? ' active' : ''}|"
+           th:href="@{${criteria.toggledStatus(option).toUrl('/orders')}}"
+           th:title="${criteria.status == option} ? 'Show all statuses' : |Show only ${#strings.toLowerCase(option.label)} orders|"
+           th:attr="aria-pressed=${criteria.status == option}">
+            <span class="summary-value num" th:text="${summary.count(option)}">4</span>
+            <span class="summary-label" th:text="${option.label}">Preparing</span>
+        </a>
+        <div class="summary-item summary-total">
+            <span class="summary-value" th:if="${summary.totalByCurrency.isEmpty()}">–</span>
+            <span class="summary-value" th:each="total : ${summary.totalByCurrency}">
+                <span th:replace="~{fragments/layout :: money(${total.value}, ${total.key})}"></span>
+            </span>
+            <span class="summary-label">Total of listed orders</span>
+        </div>
+    </section>
+
     <form th:action="@{/orders}" method="get" class="panel filter-panel" novalidate aria-label="Filter orders">
         <input type="hidden" name="sortBy" th:value="${criteria.sortBy}">
         <input type="hidden" name="sort" th:value="${criteria.sort}">
