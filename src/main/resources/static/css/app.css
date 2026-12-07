@@ -850,3 +850,49 @@ a.summary-item:hover {
     text-align: right;
     align-items: flex-end;
 }
+
+/* Log out button in the navigation */
+.nav-logout {
+    margin-left: .75rem;
+    padding-left: .75rem;
+    border-left: 1px solid rgba(255, 255, 255, .15);
+}
+
+.nav-logout .nav-link {
+    border: 0;
+    background: none;
+}
+
+/* Login */
+.login-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 1.5rem;
+    background:
+        linear-gradient(var(--ink) 0 14rem, transparent 14rem),
+        var(--paper);
+}
+
+.login-card {
+    width: min(100%, 26rem);
+    padding: 2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgba(30, 42, 47, .12);
+}
+
+.login-brand {
+    margin-bottom: 1.5rem;
+    color: var(--ink);
+    font-size: 1.15rem;
+}
+
+.login-brand .bi {
+    color: var(--basil);
+}
+
+.login-card h1 {
+    margin-bottom: .25rem;
+}

@@ -35,7 +35,9 @@ public class SecurityConfig {
 								.requestMatchers("/css/**", "/js/**", "/webjars/**").permitAll()
 								.anyRequest().authenticated())
 			.httpBasic(Customizer.withDefaults())
-			.formLogin(Customizer.withDefaults());
+			.formLogin(form -> form.loginPage("/login")
+					.defaultSuccessUrl("/orders")
+					.permitAll());
 		return http.build();
 	}
 
