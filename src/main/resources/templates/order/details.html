@@ -2,21 +2,20 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Order')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<div class="container">
-    <a th:href="@{/orders}">&larr; All orders</a>
+<nav th:replace="~{fragments/layout :: navbar('orders')}"></nav>
+<main class="page container-xl">
+    <a th:href="@{/orders}" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> All orders</a>
 
-    <h3 class="mt-2 mb-3">
-        Order #<span th:text="${order.orderNr}">1</span>
+    <div class="page-header">
+        <h1>Order <span class="ticket" th:text="${order.orderNr}">1</span></h1>
         <span th:replace="~{fragments/layout :: statusBadge(${order.status})}"></span>
-    </h3>
+    </div>
 
-    <div th:if="${message}" class="alert alert-success" th:text="${message}">Status changed</div>
-    <div th:if="${error}" class="alert alert-danger" th:text="${error}">Error</div>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <div class="row">
-        <div class="col-md-7">
-            <dl class="row">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <dl class="row mb-0">
                 <dt class="col-sm-5">Buyer</dt>
                 <dd class="col-sm-7" th:text="${order.buyerName}">Buyer</dd>
                 <dt class="col-sm-5">Order time</dt>
@@ -34,8 +33,8 @@
             </dl>
         </div>
 
-        <div class="col-md-5">
-            <h5>Status</h5>
+        <div class="col-lg-5">
+            <h2>Status</h2>
             <p th:if="${#lists.isEmpty(nextStatuses)}">This order is finished.</p>
             <form th:each="next : ${nextStatuses}" th:action="@{/orders/{orderNr}/status(orderNr=${order.orderNr})}"
                   method="post" class="d-inline">
@@ -45,31 +44,34 @@
         </div>
     </div>
 
-    <h5 class="mt-3">Items</h5>
-    <table class="table">
-        <thead>
-        <tr>
-            <th>Item</th>
-            <th class="text-right">Quantity</th>
-            <th class="text-right">Price</th>
-            <th class="text-right">Line total</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="item : ${order.items}">
-            <td th:text="${item.name}">Item</td>
-            <td class="text-right" th:text="${item.quantity}">1</td>
-            <td class="text-right"><span th:replace="~{fragments/layout :: money(${item.price}, ${order.currency})}"></span></td>
-            <td class="text-right"><span th:replace="~{fragments/layout :: money(${item.lineTotal}, ${order.currency})}"></span></td>
-        </tr>
-        </tbody>
-        <tfoot>
-        <tr>
-            <th colspan="3" class="text-right">Total</th>
-            <th class="text-right"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></th>
-        </tr>
-        </tfoot>
-    </table>
-</div>
+    <h2 class="mt-4">Items</h2>
+    <div class="panel table-responsive">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Item</th>
+                <th class="text-end">Quantity</th>
+                <th class="text-end">Price</th>
+                <th class="text-end">Line total</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${order.items}">
+                <td th:text="${item.name}">Item</td>
+                <td class="text-end num" th:text="${item.quantity}">1</td>
+                <td class="text-end"><span th:replace="~{fragments/layout :: money(${item.price}, ${order.currency})}"></span></td>
+                <td class="text-end"><span th:replace="~{fragments/layout :: money(${item.lineTotal}, ${order.currency})}"></span></td>
+            </tr>
+            </tbody>
+            <tfoot>
+            <tr>
+                <th colspan="3" class="text-end">Total</th>
+                <th class="text-end"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></th>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

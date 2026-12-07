@@ -2,10 +2,12 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('New order')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<div class="container">
-    <a th:href="@{/orders}">&larr; All orders</a>
-    <h3 class="mt-2 mb-3">New order</h3>
+<nav th:replace="~{fragments/layout :: navbar('orders')}"></nav>
+<main class="page container-xl">
+    <a th:href="@{/orders}" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> All orders</a>
+    <div class="page-header">
+        <h1>New order</h1>
+    </div>
 
     <div th:if="${errors}" class="alert alert-danger">
         Please correct the following:
@@ -15,55 +17,55 @@
     </div>
 
     <form th:action="@{/orders}" th:object="${orderForm}" method="post">
-        <div class="form-row">
-            <div class="form-group col-md-6">
-                <label for="buyerId">Buyer</label>
-                <select id="buyerId" th:field="*{buyerId}" class="form-control">
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label" for="buyerId">Buyer</label>
+                <select id="buyerId" th:field="*{buyerId}" class="form-select">
                     <option value="">Choose a buyer</option>
                     <option th:each="buyer : ${buyers}" th:value="${buyer.buyerId}" th:text="${buyer.fullName()}">Buyer</option>
                 </select>
             </div>
-            <div class="form-group col-md-6">
-                <label for="paymentOption">Payment</label>
-                <select id="paymentOption" th:field="*{paymentOption}" class="form-control">
+            <div class="col-md-6">
+                <label class="form-label" for="paymentOption">Payment</label>
+                <select id="paymentOption" th:field="*{paymentOption}" class="form-select">
                     <option value="">Choose a payment option</option>
                     <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option.label}">Cash</option>
                 </select>
             </div>
         </div>
 
-        <div class="form-row">
-            <div class="form-group col-md-4">
-                <label for="city">City</label>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label" for="city">City</label>
                 <input id="city" type="text" th:field="*{city}" class="form-control">
             </div>
-            <div class="form-group col-md-5">
-                <label for="street">Street</label>
+            <div class="col-md-5">
+                <label class="form-label" for="street">Street</label>
                 <input id="street" type="text" th:field="*{street}" class="form-control">
             </div>
-            <div class="form-group col-md-3">
-                <label for="homeNumber">Number</label>
+            <div class="col-md-3">
+                <label class="form-label" for="homeNumber">Number</label>
                 <input id="homeNumber" type="text" th:field="*{homeNumber}" class="form-control">
             </div>
         </div>
 
-        <div class="form-row">
-            <div class="form-group col-md-4">
-                <label for="contactNumber">Contact number</label>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label" for="contactNumber">Contact number</label>
                 <input id="contactNumber" type="tel" th:field="*{contactNumber}" class="form-control" placeholder="+385 91 123 4567">
             </div>
-            <div class="form-group col-md-2">
-                <label for="currency">Currency</label>
+            <div class="col-md-2">
+                <label class="form-label" for="currency">Currency</label>
                 <input id="currency" type="text" th:field="*{currency}" class="form-control" maxlength="3">
             </div>
-            <div class="form-group col-md-6">
-                <label for="note">Note</label>
+            <div class="col-md-6">
+                <label class="form-label" for="note">Note</label>
                 <input id="note" type="text" th:field="*{note}" class="form-control">
             </div>
         </div>
 
-        <h5>Items</h5>
-        <p class="text-muted small">Fill in as many rows as needed, empty rows are ignored.</p>
+        <h2>Items</h2>
+        <p class="text-body-secondary">Fill in as many rows as needed, empty rows are ignored.</p>
         <table class="table table-sm">
             <thead>
             <tr>
@@ -83,6 +85,7 @@
 
         <button type="submit" class="btn btn-primary">Create order</button>
     </form>
-</div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

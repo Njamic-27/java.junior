@@ -2,27 +2,30 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Buyers')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<div class="container">
-    <a th:href="@{/buyer/}">&larr; All buyers</a>
-    <h3 class="mt-2 mb-3" th:text="${buyer.buyerId == null} ? 'Add new buyer' : 'Update buyer'">Buyer</h3>
+<nav th:replace="~{fragments/layout :: navbar('buyers')}"></nav>
+<main class="page container-xl">
+    <a th:href="@{/buyer/}" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> All buyers</a>
+    <div class="page-header">
+        <h1 th:text="${buyer.buyerId == null} ? 'Add new buyer' : 'Update buyer'">Buyer</h1>
+    </div>
 
-    <form th:action="@{/buyer/save}" th:object="${buyer}" method="post" class="col-md-6 px-0">
+    <form th:action="@{/buyer/save}" th:object="${buyer}" method="post" class="col-md-6">
         <input type="hidden" th:field="*{buyerId}">
-        <div class="form-group">
-            <label for="firstName">First name</label>
+        <div class="mb-3">
+            <label class="form-label" for="firstName">First name</label>
             <input id="firstName" type="text" th:field="*{firstName}" class="form-control" required maxlength="100">
         </div>
-        <div class="form-group">
-            <label for="lastName">Last name</label>
+        <div class="mb-3">
+            <label class="form-label" for="lastName">Last name</label>
             <input id="lastName" type="text" th:field="*{lastName}" class="form-control" required maxlength="100">
         </div>
-        <div class="form-group">
-            <label for="title">Title</label>
+        <div class="mb-3">
+            <label class="form-label" for="title">Title</label>
             <input id="title" type="text" th:field="*{title}" class="form-control" maxlength="100">
         </div>
         <button type="submit" class="btn btn-primary">Save buyer</button>
     </form>
-</div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

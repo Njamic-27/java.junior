@@ -32,6 +32,7 @@ public class SecurityConfig {
 			}).authorizeHttpRequests(authorizeRequests ->
 			   authorizeRequests.requestMatchers("/swagger-ui/**").permitAll()
 								.requestMatchers("/v3/api-docs*/**").permitAll()
+								.requestMatchers("/css/**", "/js/**", "/webjars/**").permitAll()
 								.anyRequest().authenticated())
 			.httpBasic(Customizer.withDefaults())
 			.formLogin(Customizer.withDefaults());
