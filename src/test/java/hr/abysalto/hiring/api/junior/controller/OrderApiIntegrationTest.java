@@ -76,6 +76,7 @@ class OrderApiIntegrationTest {
 				.andExpect(jsonPath("$.paymentOption").value("CARD_ON_DELIVERY"))
 				.andExpect(jsonPath("$.deliveryAddress.city").value("Alderaan"))
 				.andExpect(jsonPath("$.items", hasSize(3)))
+				.andExpect(jsonPath("$.itemCount").value(6))
 				.andExpect(jsonPath("$.totalPrice").value(53.60));
 	}
 

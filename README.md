@@ -95,6 +95,7 @@ curl -u user:password -X POST http://localhost:8080/api/orders \
     { "name": "Margherita pizza", "quantity": 2, "price": 8.50, "lineTotal": 17.00 },
     { "name": "Lemonade", "quantity": 3, "price": 3.20, "lineTotal": 9.60 }
   ],
+  "itemCount": 5,
   "totalPrice": 26.60,
   "currency": "EUR"
 }

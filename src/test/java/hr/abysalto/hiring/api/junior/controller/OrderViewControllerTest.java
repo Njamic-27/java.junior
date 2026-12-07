@@ -207,6 +207,6 @@ class OrderViewControllerTest {
 				List.of(new OrderItemResponse("Grilled salmon", 2, new BigDecimal("16.90"), new BigDecimal("33.80")),
 						new OrderItemResponse("Caesar salad", 2, new BigDecimal("7.80"), new BigDecimal("15.60")),
 						new OrderItemResponse("Mineral water", 2, new BigDecimal("2.10"), new BigDecimal("4.20"))),
-				new BigDecimal("53.60"), "EUR");
+				6, new BigDecimal("53.60"), "EUR");
 	}
 }

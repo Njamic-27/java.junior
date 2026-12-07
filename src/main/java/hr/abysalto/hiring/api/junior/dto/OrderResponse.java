@@ -20,6 +20,7 @@ public record OrderResponse(
 		String contactNumber,
 		String note,
 		List<OrderItemResponse> items,
+		int itemCount,
 		BigDecimal totalPrice,
 		String currency) {
 
@@ -34,6 +35,7 @@ public record OrderResponse(
 				order.getContactNumber(),
 				order.getNote(),
 				order.getItems().stream().map(OrderItemResponse::from).toList(),
+				order.itemCount(),
 				order.getTotalPrice(),
 				order.getCurrency());
 	}
