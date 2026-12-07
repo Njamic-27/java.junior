@@ -1,6 +1,7 @@
 package hr.abysalto.hiring.api.junior.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,15 +11,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 import hr.abysalto.hiring.api.junior.configuration.SecurityConfig;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
+import hr.abysalto.hiring.api.junior.dto.OrderSortField;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
+import hr.abysalto.hiring.api.junior.model.PaymentOption;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -116,7 +124,50 @@ class OrderRestControllerTest {
 	void unknownSortDirectionIsRejectedAsProblemDetail() throws Exception {
 		this.mockMvc.perform(get("/api/orders").param("sort", "sideways"))
 				.andExpect(status().isBadRequest())
-				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.errors.sort").value("invalid value 'sideways'"));
+		verifyNoInteractions(this.orderManager);
+	}
+
+	@Test
+	void searchParametersAreBoundToCriteria() throws Exception {
+		this.mockMvc.perform(get("/api/orders")
+						.param("status", "PREPARING")
+						.param("paymentOption", "CASH")
+						.param("buyer", "han")
+						.param("from", "2026-12-01")
+						.param("to", "2026-12-03")
+						.param("minTotal", "10")
+						.param("maxTotal", "50.5")
+						.param("sortBy", "BUYER")
+						.param("sort", "ASC"))
+				.andExpect(status().isOk());
+
+		verify(this.orderManager).search(new OrderSearchCriteria(OrderStatus.PREPARING, PaymentOption.CASH, "han",
+				LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), new BigDecimal("10"), new BigDecimal("50.5"),
+				OrderSortField.BUYER, Sort.Direction.ASC));
+	}
+
+	@Test
+	void invalidRangesAreRejectedWithFieldErrors() throws Exception {
+		this.mockMvc.perform(get("/api/orders")
+						.param("from", "2026-12-05")
+						.param("to", "2026-12-01")
+						.param("minTotal", "50")
+						.param("maxTotal", "10"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.dateRangeValid").value("'from' must not be after 'to'"))
+				.andExpect(jsonPath("$.errors.totalRangeValid").value("'minTotal' must not be greater than 'maxTotal'"));
+		verifyNoInteractions(this.orderManager);
+	}
+
+	@Test
+	void malformedDateAndUnknownSortFieldAreRejected() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("from", "03.12.2026").param("sortBy", "PRICE"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.from").value("invalid value '03.12.2026'"))
+				.andExpect(jsonPath("$.errors.sortBy").value("invalid value 'PRICE'"));
+		verifyNoInteractions(this.orderManager);
 	}
 
 	@Test

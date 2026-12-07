@@ -59,6 +59,13 @@ public class Order {
 		calculateTotal();
 	}
 
+	/**
+	 * Total number of pieces ordered, e.g. 2 pizzas and 3 lemonades are 5 items.
+	 */
+	public int itemCount() {
+		return this.items.stream().mapToInt(OrderItem::getQuantity).sum();
+	}
+
 	public BigDecimal calculateTotal() {
 		this.totalPrice = this.items.stream()
 				.map(OrderItem::lineTotal)

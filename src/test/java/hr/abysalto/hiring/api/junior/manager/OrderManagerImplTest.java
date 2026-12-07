@@ -16,6 +16,7 @@ import hr.abysalto.hiring.api.junior.dto.AddressRequest;
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderItemRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.Buyer;
@@ -32,7 +33,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class OrderManagerImplTest {
@@ -83,27 +83,31 @@ class OrderManagerImplTest {
 	}
 
 	@Test
-	void getOrdersLoadsBuyersAndAddressesOnceForAllOrders() {
-		when(this.orderRepository.findAll(Sort.by(Sort.Direction.ASC, "totalPrice"))).thenReturn(List.of(order(1L, 1L, 1L), order(2L, 2L, 2L)));
+	void searchKeepsTheOrderOfTheSearchQuery() {
+		OrderSearchCriteria criteria = OrderSearchCriteria.all();
+		when(this.orderRepository.searchOrderNrs(criteria)).thenReturn(List.of(2L, 1L));
+		when(this.orderRepository.findAllById(List.of(2L, 1L))).thenReturn(List.of(order(1L, 1L, 1L), order(2L, 2L, 2L)));
 		when(this.buyerRepository.findAllById(Set.of(1L, 2L)))
 				.thenReturn(List.of(buyer(1L, "Jabba", "Hutt"), buyer(2L, "Anakin", "Skywalker")));
 		when(this.buyerAddressRepository.findAllById(Set.of(1L, 2L)))
 				.thenReturn(List.of(address(1L, "Mos Eisley"), address(2L, "Coruscant")));
 
-		List<OrderResponse> responses = this.orderManager.getOrders(null, Sort.Direction.ASC);
+		List<OrderResponse> responses = this.orderManager.search(criteria);
 
-		assertThat(responses).extracting(OrderResponse::buyerName).containsExactly("Jabba Hutt", "Anakin Skywalker");
+		assertThat(responses).extracting(OrderResponse::orderNr).containsExactly(2L, 1L);
+		assertThat(responses).extracting(OrderResponse::buyerName).containsExactly("Anakin Skywalker", "Jabba Hutt");
 		assertThat(responses).extracting(response -> response.deliveryAddress().city())
-				.containsExactly("Mos Eisley", "Coruscant");
+				.containsExactly("Coruscant", "Mos Eisley");
 	}
 
 	@Test
-	void getOrdersWithStatusOnlyLoadsOrdersWithThatStatus() {
-		Sort byTotal = Sort.by(Sort.Direction.DESC, "totalPrice");
-		when(this.orderRepository.findByOrderStatus(OrderStatus.DONE, byTotal)).thenReturn(List.of());
+	void searchWithoutMatchesLoadsNothingElse() {
+		OrderSearchCriteria criteria = new OrderSearchCriteria(OrderStatus.DONE, null, null, null, null, null, null, null, null);
+		when(this.orderRepository.searchOrderNrs(criteria)).thenReturn(List.of());
 
-		assertThat(this.orderManager.getOrders(OrderStatus.DONE, Sort.Direction.DESC)).isEmpty();
-		verify(this.orderRepository, never()).findAll(byTotal);
+		assertThat(this.orderManager.search(criteria)).isEmpty();
+		verify(this.orderRepository, never()).findAllById(any());
+		verify(this.buyerRepository, never()).findAllById(any());
 	}
 
 	@Test

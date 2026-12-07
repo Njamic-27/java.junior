@@ -22,6 +22,7 @@ import hr.abysalto.hiring.api.junior.configuration.SecurityConfig;
 import hr.abysalto.hiring.api.junior.dto.AddressResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderItemResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.manager.BuyerManager;
@@ -54,7 +55,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void listShowsOrdersSortedByTotalDescendingByDefault() throws Exception {
-		when(this.orderManager.getOrders(null, Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+		when(this.orderManager.search(criteria(null, Sort.Direction.DESC))).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
 		this.mockMvc.perform(get("/orders"))
 				.andExpect(status().isOk())
@@ -68,7 +69,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void listCanBeSortedAscending() throws Exception {
-		when(this.orderManager.getOrders(null, Sort.Direction.ASC)).thenReturn(List.of());
+		when(this.orderManager.search(criteria(null, Sort.Direction.ASC))).thenReturn(List.of());
 
 		this.mockMvc.perform(get("/orders").param("sort", "ASC"))
 				.andExpect(status().isOk())
@@ -79,7 +80,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void listCanBeFilteredByStatusKeepingItWhenSorting() throws Exception {
-		when(this.orderManager.getOrders(OrderStatus.PREPARING, Sort.Direction.DESC))
+		when(this.orderManager.search(criteria(OrderStatus.PREPARING, Sort.Direction.DESC)))
 				.thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
 		this.mockMvc.perform(get("/orders").param("status", "PREPARING"))
@@ -91,7 +92,7 @@ class OrderViewControllerTest {
 
 	@Test
 	void emptyStatusFilterShowsAllOrders() throws Exception {
-		when(this.orderManager.getOrders(null, Sort.Direction.DESC)).thenReturn(List.of(order(3L, OrderStatus.DONE)));
+		when(this.orderManager.search(criteria(null, Sort.Direction.DESC))).thenReturn(List.of(order(3L, OrderStatus.DONE)));
 
 		this.mockMvc.perform(get("/orders").param("status", "").param("sort", "DESC"))
 				.andExpect(status().isOk())
@@ -200,6 +201,10 @@ class OrderViewControllerTest {
 		return buyer;
 	}
 
+	private static OrderSearchCriteria criteria(OrderStatus status, Sort.Direction direction) {
+		return new OrderSearchCriteria(status, null, null, null, null, null, null, null, direction);
+	}
+
 	static OrderResponse order(Long orderNr, OrderStatus status) {
 		return new OrderResponse(orderNr, "Leia Organa", status, LocalDateTime.of(2026, 12, 2, 19, 45),
 				PaymentOption.CARD_ON_DELIVERY, new AddressResponse("Alderaan", "Palace Avenue", "1"), "+385933333333",
@@ -207,6 +212,6 @@ class OrderViewControllerTest {
 				List.of(new OrderItemResponse("Grilled salmon", 2, new BigDecimal("16.90"), new BigDecimal("33.80")),
 						new OrderItemResponse("Caesar salad", 2, new BigDecimal("7.80"), new BigDecimal("15.60")),
 						new OrderItemResponse("Mineral water", 2, new BigDecimal("2.10"), new BigDecimal("4.20"))),
-				new BigDecimal("53.60"), "EUR");
+				6, new BigDecimal("53.60"), "EUR");
 	}
 }

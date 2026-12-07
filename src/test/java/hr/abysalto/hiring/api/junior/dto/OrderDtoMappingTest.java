@@ -49,6 +49,7 @@ class OrderDtoMappingTest {
 		assertThat(response.items()).singleElement()
 				.extracting(OrderItemResponse::lineTotal)
 				.isEqualTo(new BigDecimal("9.00"));
+		assertThat(response.itemCount()).isEqualTo(2);
 		assertThat(response.totalPrice()).isEqualByComparingTo("9.00");
 	}
 }

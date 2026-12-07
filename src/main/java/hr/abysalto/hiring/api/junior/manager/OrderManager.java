@@ -4,15 +4,15 @@ import java.util.List;
 
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
-import org.springframework.data.domain.Sort;
 
 public interface OrderManager {
 	OrderResponse create(CreateOrderRequest request);
 	/**
-	 * Orders sorted by total amount, only those with the given status or all of them when status is null.
+	 * Orders matching the criteria, in the requested order.
 	 */
-	List<OrderResponse> getOrders(OrderStatus status, Sort.Direction direction);
+	List<OrderResponse> search(OrderSearchCriteria criteria);
 	OrderResponse getByNr(Long orderNr);
 	OrderResponse changeStatus(Long orderNr, OrderStatus status);
 }

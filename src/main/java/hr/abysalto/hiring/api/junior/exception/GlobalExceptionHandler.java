@@ -52,8 +52,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return ex.getBindingResult().getFieldErrors().stream()
 				.collect(Collectors.toMap(
 						FieldError::getField,
-						error -> Objects.requireNonNullElse(error.getDefaultMessage(), "is invalid"),
+						GlobalExceptionHandler::message,
 						(first, second) -> first,
 						TreeMap::new));
+	}
+
+	/**
+	 * A value that could not be converted (e.g. an unknown enum constant) gets a short message
+	 * instead of the conversion exception text.
+	 */
+	private static String message(FieldError error) {
+		if (error.isBindingFailure()) {
+			return "invalid value '" + error.getRejectedValue() + "'";
+		}
+		return Objects.requireNonNullElse(error.getDefaultMessage(), "is invalid");
 	}
 }

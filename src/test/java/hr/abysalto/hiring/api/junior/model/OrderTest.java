@@ -83,6 +83,17 @@ class OrderTest {
 	}
 
 	@Test
+	void itemCountIsTheTotalQuantityOfAllItems() {
+		Order order = new Order();
+		assertThat(order.itemCount()).isZero();
+
+		order.addItem(new OrderItem("Margherita pizza", 2, new BigDecimal("8.50")));
+		order.addItem(new OrderItem("Lemonade", 3, new BigDecimal("3.20")));
+
+		assertThat(order.itemCount()).isEqualTo(5);
+	}
+
+	@Test
 	void itemsCannotBeChangedBypassingTheOrder() {
 		Order order = new Order();
 
