@@ -22,7 +22,7 @@
                 <dt class="col-sm-5">Order time</dt>
                 <dd class="col-sm-7" th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</dd>
                 <dt class="col-sm-5">Payment</dt>
-                <dd class="col-sm-7" th:text="${order.paymentOption}">CASH</dd>
+                <dd class="col-sm-7" th:text="${order.paymentOption.label}">Cash</dd>
                 <dt class="col-sm-5">Delivery address</dt>
                 <dd class="col-sm-7"
                     th:text="|${order.deliveryAddress.street} ${order.deliveryAddress.homeNumber ?: ''}, ${order.deliveryAddress.city}|">
@@ -40,7 +40,7 @@
             <form th:each="next : ${nextStatuses}" th:action="@{/orders/{orderNr}/status(orderNr=${order.orderNr})}"
                   method="post" class="d-inline">
                 <input type="hidden" name="status" th:value="${next}">
-                <button type="submit" class="btn btn-primary" th:text="|Move to ${next}|">Move to next status</button>
+                <button type="submit" class="btn btn-primary" th:text="|Move to ${next.label}|">Move to next status</button>
             </form>
         </div>
     </div>

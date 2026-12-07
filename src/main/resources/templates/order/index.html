@@ -14,8 +14,8 @@
         <label for="status" class="mr-2">Status</label>
         <select id="status" name="status" class="form-control mr-2">
             <option value="">All</option>
-            <option th:each="option : ${statuses}" th:value="${option}" th:text="${option}"
-                    th:selected="${option == status}">STATUS</option>
+            <option th:each="option : ${statuses}" th:value="${option}" th:text="${option.label}"
+                    th:selected="${option == status}">Status</option>
         </select>
         <button type="submit" class="btn btn-outline-secondary">Filter</button>
     </form>
@@ -44,7 +44,7 @@
             <td th:text="${order.buyerName}">Buyer</td>
             <td th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</td>
             <td><span th:replace="~{fragments/layout :: statusBadge(${order.status})}"></span></td>
-            <td th:text="${order.paymentOption}">CASH</td>
+            <td th:text="${order.paymentOption.label}">Cash</td>
             <td th:text="${order.itemCount}">1</td>
             <td class="text-right"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></td>
         </tr>

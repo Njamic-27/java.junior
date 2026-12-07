@@ -82,9 +82,10 @@ public class OrderViewController {
 			RedirectAttributes redirectAttributes) {
 		try {
 			this.orderManager.changeStatus(orderNr, status);
-			redirectAttributes.addFlashAttribute("message", "Order status changed to " + status);
+			redirectAttributes.addFlashAttribute("message", "Order status changed to " + status.getLabel());
 		} catch (InvalidStatusTransitionException ex) {
-			redirectAttributes.addFlashAttribute("error", ex.getMessage());
+			redirectAttributes.addFlashAttribute("error", "Order status cannot change from "
+					+ ex.getCurrentStatus().getLabel() + " to " + ex.getNewStatus().getLabel());
 		}
 		return "redirect:/orders/" + orderNr;
 	}

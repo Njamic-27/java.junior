@@ -70,13 +70,13 @@ class OrderPagesIntegrationTest {
 		this.mockMvc.perform(get(orderPage))
 				.andExpect(content().string(containsString("Anakin Skywalker")))
 				.andExpect(content().string(containsString("19.80 EUR")))
-				.andExpect(content().string(containsString("Move to PREPARING")));
+				.andExpect(content().string(containsString("Move to Preparing")));
 
 		this.mockMvc.perform(post(orderPage + "/status").param("status", "PREPARING"))
 				.andExpect(redirectedUrl(orderPage));
 
 		this.mockMvc.perform(get(orderPage))
-				.andExpect(content().string(containsString("Move to DONE")));
+				.andExpect(content().string(containsString("Move to Done")));
 	}
 
 	@Test
