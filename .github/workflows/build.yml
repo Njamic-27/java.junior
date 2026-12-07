@@ -20,3 +20,24 @@ jobs:
 
       - name: Build and test
         run: ./mvnw -B verify
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: docker build -t restaurant-orders .
+
+      - name: Start the image and check that the application answers
+        run: |
+          docker run -d --name restaurant-orders -p 8080:8080 restaurant-orders
+          for attempt in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:8080/login; then
+              curl -sf -u user:password http://localhost:8080/actuator/health
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs restaurant-orders
+          exit 1
