@@ -883,7 +883,9 @@ a.summary-item:hover {
     box-shadow: 0 12px 32px rgba(30, 42, 47, .12);
 }
 
-.login-brand {
+/* The brand on the login card is plain text on white, so it keeps its colour on hover. */
+.login-brand,
+.login-brand:hover {
     margin-bottom: 1.5rem;
     color: var(--ink);
     font-size: 1.15rem;
