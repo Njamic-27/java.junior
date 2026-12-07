@@ -10,7 +10,8 @@ import org.springframework.data.repository.ListPagingAndSortingRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface OrderRepository extends ListCrudRepository<Order, Long>, ListPagingAndSortingRepository<Order, Long> {
+public interface OrderRepository extends ListCrudRepository<Order, Long>, ListPagingAndSortingRepository<Order, Long>,
+		OrderSearchRepository {
 
 	List<Order> findByOrderStatus(OrderStatus orderStatus, Sort sort);
 
