@@ -105,6 +105,49 @@ class OrderApiIntegrationTest {
 	}
 
 	@Test
+	void sortsOrdersByBuyerName() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("sortBy", "BUYER").param("sort", "ASC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].buyerName").value("Anakin Skywalker"))
+				.andExpect(jsonPath("$[9].buyerName").value("Leia Organa"));
+	}
+
+	@Test
+	void sortsOrdersByItemCount() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("sortBy", "ITEMS").param("sort", "DESC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].itemCount", contains(10, 9, 8, 7, 6, 5, 4, 3, 2, 1)));
+	}
+
+	@Test
+	void combinesFilters() throws Exception {
+		this.mockMvc.perform(get("/api/orders")
+						.param("buyer", "anakin")
+						.param("from", "2026-12-03")
+						.param("minTotal", "20")
+						.param("sortBy", "TIME")
+						.param("sort", "ASC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].orderNr", contains(5, 9)));
+	}
+
+	@Test
+	void filtersOrdersByPaymentOptionAndTotalRange() throws Exception {
+		this.mockMvc.perform(get("/api/orders")
+						.param("paymentOption", "CARD_UPFRONT")
+						.param("maxTotal", "30"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].orderNr", contains(8, 2)));
+	}
+
+	@Test
+	void rejectsInvalidDateRange() throws Exception {
+		this.mockMvc.perform(get("/api/orders").param("from", "2026-12-05").param("to", "2026-12-01"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.dateRangeValid").exists());
+	}
+
+	@Test
 	void rejectsUnknownStatusFilter() throws Exception {
 		this.mockMvc.perform(get("/api/orders").param("status", "COOKING"))
 				.andExpect(status().isBadRequest());
