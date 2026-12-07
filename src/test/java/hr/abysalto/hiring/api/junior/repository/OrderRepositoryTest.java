@@ -67,7 +67,7 @@ class OrderRepositoryTest {
 		List<Order> orders = this.orderRepository.findByOrderStatus(
 				OrderStatus.WAITING_FOR_CONFIRMATION, Sort.by(Sort.Direction.DESC, "totalPrice"));
 
-		assertThat(orders).extracting(Order::getOrderNr).containsExactly(3L, 4L);
+		assertThat(orders).extracting(Order::getOrderNr).containsExactly(9L, 3L, 7L, 4L);
 	}
 
 	@Test
@@ -87,6 +87,6 @@ class OrderRepositoryTest {
 	void sortsOrdersByTotalPriceDescending() {
 		List<Order> orders = this.orderRepository.findAll(Sort.by(Sort.Direction.DESC, "totalPrice"));
 
-		assertThat(orders).extracting(Order::getOrderNr).containsExactly(3L, 1L, 2L, 4L);
+		assertThat(orders).extracting(Order::getOrderNr).containsExactly(9L, 3L, 7L, 1L, 6L, 8L, 5L, 2L, 4L, 10L);
 	}
 }

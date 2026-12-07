@@ -83,15 +83,15 @@ class OrderApiIntegrationTest {
 	void returnsAllOrdersSortedByTotalDescendingByDefault() throws Exception {
 		this.mockMvc.perform(get("/api/orders"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(4)))
-				.andExpect(jsonPath("$[*].totalPrice", contains(53.60, 34.50, 13.10, 11.50)));
+				.andExpect(jsonPath("$", hasSize(10)))
+				.andExpect(jsonPath("$[*].totalPrice", contains(57.20, 53.60, 52.00, 34.50, 32.60, 27.60, 24.00, 13.10, 11.50, 9.50)));
 	}
 
 	@Test
 	void sortsOrdersByTotalAscending() throws Exception {
 		this.mockMvc.perform(get("/api/orders").param("sort", "ASC"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].totalPrice", contains(11.50, 13.10, 34.50, 53.60)));
+				.andExpect(jsonPath("$[*].totalPrice", contains(9.50, 11.50, 13.10, 24.00, 27.60, 32.60, 34.50, 52.00, 53.60, 57.20)));
 	}
 
 	@Test
@@ -100,7 +100,7 @@ class OrderApiIntegrationTest {
 						.param("status", "WAITING_FOR_CONFIRMATION")
 						.param("sort", "ASC"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].orderNr", contains(4, 3)));
+				.andExpect(jsonPath("$[*].orderNr", contains(4, 7, 3, 9)));
 	}
 
 	@Test

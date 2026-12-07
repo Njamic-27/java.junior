@@ -58,7 +58,7 @@ WAITING_FOR_CONFIRMATION  ->  PREPARING  ->  DONE
 
 Payment options: `CASH`, `CARD_UPFRONT`, `CARD_ON_DELIVERY`.
 
-The sample data contains 5 buyers (ids 1-5) and 4 orders.
+The sample data contains 5 buyers (ids 1-5) and 10 orders.
 
 ### Examples
 
@@ -83,7 +83,7 @@ curl -u user:password -X POST http://localhost:8080/api/orders \
 
 ```json
 {
-  "orderNr": 5,
+  "orderNr": 11,
   "buyerName": "Han Solo",
   "status": "WAITING_FOR_CONFIRMATION",
   "orderTime": "2026-12-03T11:20:41.123",
@@ -115,13 +115,13 @@ curl -u user:password "http://localhost:8080/api/orders?status=WAITING_FOR_CONFI
 Get one order:
 
 ```bash
-curl -u user:password http://localhost:8080/api/orders/5
+curl -u user:password http://localhost:8080/api/orders/11
 ```
 
 Change the status of an order:
 
 ```bash
-curl -u user:password -X PATCH http://localhost:8080/api/orders/5/status \
+curl -u user:password -X PATCH http://localhost:8080/api/orders/11/status \
   -H "Content-Type: application/json" \
   -d '{ "status": "PREPARING" }'
 ```
