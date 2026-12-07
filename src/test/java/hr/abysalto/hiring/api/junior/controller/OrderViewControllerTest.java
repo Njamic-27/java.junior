@@ -1,6 +1,7 @@
 package hr.abysalto.hiring.api.junior.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -64,6 +65,9 @@ class OrderViewControllerTest {
 				.andExpect(content().string(containsString("Leia Organa")))
 				.andExpect(content().string(containsString("53.60 EUR")))
 				.andExpect(content().string(containsString("02.12.2026 19:45")))
+				.andExpect(content().string(containsString(">Preparing</span>")))
+				.andExpect(content().string(containsString("<td>Card on delivery</td>")))
+				.andExpect(content().string(not(containsString("CARD_ON_DELIVERY</td>"))))
 				.andExpect(content().string(containsString("/orders?sort=ASC")));
 	}
 
@@ -110,7 +114,7 @@ class OrderViewControllerTest {
 				.andExpect(content().string(containsString("Grilled salmon")))
 				.andExpect(content().string(containsString("33.80 EUR")))
 				.andExpect(content().string(containsString("Palace Avenue 1, Alderaan")))
-				.andExpect(content().string(containsString("Move to PREPARING")));
+				.andExpect(content().string(containsString("Move to Preparing")));
 	}
 
 	@Test
@@ -134,7 +138,7 @@ class OrderViewControllerTest {
 	void changeStatusRedirectsToDetailsWithMessage() throws Exception {
 		this.mockMvc.perform(post("/orders/3/status").param("status", "PREPARING"))
 				.andExpect(redirectedUrl("/orders/3"))
-				.andExpect(flash().attribute("message", "Order status changed to PREPARING"));
+				.andExpect(flash().attribute("message", "Order status changed to Preparing"));
 	}
 
 	@Test
@@ -144,7 +148,7 @@ class OrderViewControllerTest {
 
 		this.mockMvc.perform(post("/orders/1/status").param("status", "PREPARING"))
 				.andExpect(redirectedUrl("/orders/1"))
-				.andExpect(flash().attribute("error", "Order status cannot change from DONE to PREPARING"));
+				.andExpect(flash().attribute("error", "Order status cannot change from Done to Preparing"));
 	}
 
 	@Test
@@ -155,7 +159,7 @@ class OrderViewControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/new"))
 				.andExpect(content().string(containsString("Leia Organa")))
-				.andExpect(content().string(containsString("CARD_ON_DELIVERY")))
+				.andExpect(content().string(containsString("<option value=\"CARD_ON_DELIVERY\">Card on delivery</option>")))
 				.andExpect(content().string(containsString("items[4].price")));
 	}
 

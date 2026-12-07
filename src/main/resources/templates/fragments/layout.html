@@ -20,7 +20,7 @@
 
 <span th:fragment="statusBadge(status)" class="badge"
       th:classappend="${status.name() == 'DONE'} ? 'badge-success' : (${status.name() == 'PREPARING'} ? 'badge-warning' : 'badge-secondary')"
-      th:text="${status}">STATUS</span>
+      th:text="${status.label}">Status</span>
 
 <span th:fragment="money(amount, currency)"
       th:text="|${#numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')} ${currency}|">0.00 EUR</span>

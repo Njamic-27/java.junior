@@ -27,7 +27,7 @@
                 <label for="paymentOption">Payment</label>
                 <select id="paymentOption" th:field="*{paymentOption}" class="form-control">
                     <option value="">Choose a payment option</option>
-                    <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option}">CASH</option>
+                    <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option.label}">Cash</option>
                 </select>
             </div>
         </div>
