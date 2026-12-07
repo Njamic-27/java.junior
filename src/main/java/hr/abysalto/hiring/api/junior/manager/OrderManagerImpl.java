@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.model.Buyer;
 import hr.abysalto.hiring.api.junior.model.BuyerAddress;
@@ -18,7 +19,6 @@ import hr.abysalto.hiring.api.junior.repository.BuyerAddressRepository;
 import hr.abysalto.hiring.api.junior.repository.BuyerRepository;
 import hr.abysalto.hiring.api.junior.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.util.Streamable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,12 +44,13 @@ public class OrderManagerImpl implements OrderManager {
 	}
 
 	@Override
-	public List<OrderResponse> getOrders(OrderStatus status, Sort.Direction direction) {
-		Sort byTotal = Sort.by(direction, "totalPrice");
-		List<Order> orders = status == null
-				? this.orderRepository.findAll(byTotal)
-				: this.orderRepository.findByOrderStatus(status, byTotal);
-		return toResponses(orders);
+	public List<OrderResponse> search(OrderSearchCriteria criteria) {
+		List<Long> orderNrs = this.orderRepository.searchOrderNrs(criteria);
+		if (orderNrs.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, Order> orders = byId(this.orderRepository.findAllById(orderNrs), Order::getOrderNr);
+		return toResponses(orderNrs.stream().map(orders::get).toList());
 	}
 
 	@Override

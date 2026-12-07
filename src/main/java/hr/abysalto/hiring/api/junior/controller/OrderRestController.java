@@ -5,6 +5,7 @@ import java.util.List;
 
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
 import hr.abysalto.hiring.api.junior.dto.UpdateOrderStatusRequest;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
@@ -56,7 +57,7 @@ public class OrderRestController {
 			@RequestParam(defaultValue = "DESC") Sort.Direction sort,
 			@Parameter(description = "Only orders with this status; all orders when omitted")
 			@RequestParam(required = false) OrderStatus status) {
-		return this.orderManager.getOrders(status, sort);
+		return this.orderManager.search(new OrderSearchCriteria(status, null, null, null, null, null, null, null, sort));
 	}
 
 	@Operation(summary = "Get an order by its number", responses = {

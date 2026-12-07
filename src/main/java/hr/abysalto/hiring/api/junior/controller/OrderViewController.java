@@ -6,6 +6,7 @@ import java.util.stream.Stream;
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderForm;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
+import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.manager.BuyerManager;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
@@ -39,7 +40,7 @@ public class OrderViewController {
 	@GetMapping
 	public String list(@RequestParam(defaultValue = "DESC") Sort.Direction sort,
 			@RequestParam(required = false) OrderStatus status, Model model) {
-		model.addAttribute("orders", this.orderManager.getOrders(status, sort));
+		model.addAttribute("orders", this.orderManager.search(new OrderSearchCriteria(status, null, null, null, null, null, null, null, sort)));
 		model.addAttribute("sort", sort);
 		model.addAttribute("status", status);
 		model.addAttribute("statuses", OrderStatus.values());

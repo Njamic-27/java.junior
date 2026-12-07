@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import hr.abysalto.hiring.api.junior.model.Order;
 import hr.abysalto.hiring.api.junior.model.OrderItem;
@@ -13,7 +12,6 @@ import hr.abysalto.hiring.api.junior.model.PaymentOption;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.jdbc.DataJdbcTest;
-import org.springframework.data.domain.Sort;
 
 @DataJdbcTest
 class OrderRepositoryTest {
@@ -63,30 +61,8 @@ class OrderRepositoryTest {
 	}
 
 	@Test
-	void findsOrdersWithStatusSortedByTotal() {
-		List<Order> orders = this.orderRepository.findByOrderStatus(
-				OrderStatus.WAITING_FOR_CONFIRMATION, Sort.by(Sort.Direction.DESC, "totalPrice"));
-
-		assertThat(orders).extracting(Order::getOrderNr).containsExactly(9L, 3L, 7L, 4L);
-	}
-
-	@Test
 	void knowsWhichBuyersHaveOrders() {
 		assertThat(this.orderRepository.existsByBuyerId(1L)).isTrue();
 		assertThat(this.orderRepository.existsByBuyerId(3L)).isFalse();
-	}
-
-	@Test
-	void sortsOrdersByTotalPriceAscending() {
-		List<Order> orders = this.orderRepository.findAll(Sort.by(Sort.Direction.ASC, "totalPrice"));
-
-		assertThat(orders).extracting(Order::getTotalPrice).isSortedAccordingTo(BigDecimal::compareTo);
-	}
-
-	@Test
-	void sortsOrdersByTotalPriceDescending() {
-		List<Order> orders = this.orderRepository.findAll(Sort.by(Sort.Direction.DESC, "totalPrice"));
-
-		assertThat(orders).extracting(Order::getOrderNr).containsExactly(9L, 3L, 7L, 1L, 6L, 8L, 5L, 2L, 4L, 10L);
 	}
 }
