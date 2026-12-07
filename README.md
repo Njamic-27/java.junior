@@ -47,7 +47,8 @@ makes the browser ask for the credentials above.
 | Change order status         | `PATCH /api/orders/{orderNr}/status`                                      |
 | Calculate the order total   | `totalPrice` (and `lineTotal` per item) is calculated when an order is created |
 | Sort orders by total amount | `GET /api/orders?sort=ASC` or `?sort=DESC` (default `DESC`)               |
-| Filter by status (extra)    | `GET /api/orders?status=PREPARING`, can be combined with `sort`           |
+| Sort by other columns (extra) | `GET /api/orders?sortBy=BUYER&sort=ASC`                                 |
+| Filter and search (extra)   | `GET /api/orders?status=PREPARING&paymentOption=CASH&buyer=han&from=2026-12-01&to=2026-12-03&minTotal=10&maxTotal=50` |
 
 Order statuses move forward one step at a time; any other change is rejected with `409 Conflict`:
 
@@ -59,6 +60,23 @@ WAITING_FOR_CONFIRMATION  ->  PREPARING  ->  DONE
 Payment options: `CASH`, `CARD_UPFRONT`, `CARD_ON_DELIVERY`.
 
 The sample data contains 5 buyers (ids 1-5) and 10 orders.
+
+### Sorting and filtering
+
+All query parameters of `GET /api/orders` are optional and can be combined:
+
+| Parameter       | Meaning                                                                    |
+|-----------------|----------------------------------------------------------------------------|
+| `sortBy`        | `NUMBER`, `TIME`, `BUYER`, `STATUS`, `PAYMENT`, `ITEMS` or `TOTAL` (default) |
+| `sort`          | `ASC` or `DESC` (default)                                                  |
+| `status`        | only orders with this status                                               |
+| `paymentOption` | only orders with this payment option                                       |
+| `buyer`         | part of the buyer's name, case insensitive (`han` finds Han Solo)          |
+| `from`, `to`    | order date range, `yyyy-MM-dd`, both days included                         |
+| `minTotal`, `maxTotal` | total amount range, both bounds included                            |
+
+`STATUS` sorts in workflow order (waiting, preparing, done), `ITEMS` by the total quantity of all items.
+An invalid value or a range whose lower bound is above the upper bound returns `400`.
 
 ### Examples
 
@@ -111,6 +129,12 @@ Only orders waiting for confirmation, most expensive first:
 
 ```bash
 curl -u user:password "http://localhost:8080/api/orders?status=WAITING_FOR_CONFIRMATION&sort=DESC"
+```
+
+Orders of Anakin from 3 December onwards with a total of at least 20, oldest first:
+
+```bash
+curl -u user:password "http://localhost:8080/api/orders?buyer=anakin&from=2026-12-03&minTotal=20&sortBy=TIME&sort=ASC"
 ```
 
 Get one order:
@@ -202,6 +226,11 @@ saves and loads them together with the order (`@MappedCollection`).
   `OrderItem` is an immutable value object.
 - **The total is calculated and stored.** It is calculated by the domain model when an order is created
   and stored in `total_price`, so orders can be sorted by total in the database (`ORDER BY`).
+- **Searching in one SQL query.** Filtering and sorting are both done by the database. Sorting by the
+  buyer's name needs a join and sorting by item count a subquery, which Spring Data derived queries cannot
+  express, so `OrderRepository` has a custom fragment (`OrderSearchRepositoryImpl`) that builds the query
+  from `OrderSearchCriteria`. Filter values are bound as parameters and `ORDER BY` is chosen from a fixed
+  set of expressions, so user input never becomes SQL.
 - **DTOs at the API boundary.** Entities are never exposed. Each DTO owns its mapping
   (`toOrder()`, `from(...)`), so the mapping is written once (DRY).
 - **No N+1 queries.** For a list of orders, buyers and delivery addresses are loaded with one query each.
@@ -227,9 +256,9 @@ saves and loads them together with the order (`@MappedCollection`).
 | Level            | Tests                                                                 |
 |------------------|-----------------------------------------------------------------------|
 | Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest` (plain JUnit)         |
-| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`             |
+| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest` |
 | Manager          | `OrderManagerImplTest`, `BuyerManagerImplTest` (Mockito)              |
-| Repository / DB  | `OrderRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
+| Repository / DB  | `OrderRepositoryTest`, `OrderSearchRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
 | Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |
 | End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest`, `BuyerPagesIntegrationTest` (`@SpringBootTest` + MockMvc on the seeded database) |
 
