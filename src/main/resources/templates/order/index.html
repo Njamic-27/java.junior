@@ -17,6 +17,35 @@
         <input type="hidden" name="sort" th:value="${criteria.sort}">
 
         <div class="filter-grid">
+            <fieldset class="filter-status">
+                <legend class="form-label">Status</legend>
+                <div class="chips">
+                    <th:block th:each="option : ${statuses}">
+                        <input type="checkbox" class="btn-check" name="status" th:id="|status-${option}|"
+                               th:value="${option}" th:checked="${criteria.status.contains(option)}">
+                        <label class="chip" th:for="|status-${option}|">
+                            <span class="dot" th:classappend="|dot-${#strings.toLowerCase(option.name())}|" aria-hidden="true"></span>
+                            <span th:text="${option.label}">Preparing</span>
+                        </label>
+                    </th:block>
+                </div>
+            </fieldset>
+
+            <fieldset class="filter-payment">
+                <legend class="form-label">Payment</legend>
+                <div class="chips">
+                    <th:block th:each="option : ${paymentOptions}">
+                        <input type="checkbox" class="btn-check" name="paymentOption" th:id="|payment-${option}|"
+                               th:value="${option}" th:checked="${criteria.paymentOption.contains(option)}">
+                        <label class="chip" th:for="|payment-${option}|">
+                            <i class="bi" aria-hidden="true"
+                               th:classappend="${option.name() == 'CASH'} ? 'bi-cash-coin' : 'bi-credit-card'"></i>
+                            <span th:text="${option.label}">Cash</span>
+                        </label>
+                    </th:block>
+                </div>
+            </fieldset>
+
             <div class="filter-buyer">
                 <label class="form-label" for="buyer">Buyer</label>
                 <div class="input-icon">
@@ -28,25 +57,7 @@
                 <div class="invalid-feedback d-block" th:if="${filterErrors['buyer']}" th:text="${filterErrors['buyer']}"></div>
             </div>
 
-            <div>
-                <label class="form-label" for="status">Status</label>
-                <select id="status" name="status" class="form-select">
-                    <option value="">Any status</option>
-                    <option th:each="option : ${statuses}" th:value="${option}" th:text="${option.label}"
-                            th:selected="${option == criteria.status}">Status</option>
-                </select>
-            </div>
-
-            <div>
-                <label class="form-label" for="paymentOption">Payment</label>
-                <select id="paymentOption" name="paymentOption" class="form-select">
-                    <option value="">Any payment</option>
-                    <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option.label}"
-                            th:selected="${option == criteria.paymentOption}">Cash</option>
-                </select>
-            </div>
-
-            <fieldset>
+            <fieldset class="filter-date">
                 <legend class="form-label">Order date</legend>
                 <div class="range">
                     <input id="from" name="from" type="date" class="form-control" aria-label="From date"
@@ -59,7 +70,7 @@
                 <div class="invalid-feedback d-block" th:if="${filterErrors['to']}" th:text="${filterErrors['to']}"></div>
             </fieldset>
 
-            <fieldset>
+            <fieldset class="filter-total">
                 <legend class="form-label">Total</legend>
                 <div class="range">
                     <input id="minTotal" name="minTotal" type="number" min="0" step="0.01" class="form-control"

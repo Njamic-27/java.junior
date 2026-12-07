@@ -71,8 +71,8 @@ All query parameters of `GET /api/orders` are optional and can be combined:
 |-----------------|----------------------------------------------------------------------------|
 | `sortBy`        | `NUMBER`, `TIME`, `BUYER`, `STATUS`, `PAYMENT`, `ITEMS` or `TOTAL` (default) |
 | `sort`          | `ASC` or `DESC` (default)                                                  |
-| `status`        | only orders with this status                                               |
-| `paymentOption` | only orders with this payment option                                       |
+| `status`        | only orders with one of these statuses; repeat it to choose several (`status=PREPARING&status=DONE`) |
+| `paymentOption` | only orders with one of these payment options; can be repeated like `status` |
 | `buyer`         | part of the buyer's name, case insensitive (`han` finds Han Solo)          |
 | `from`, `to`    | order date range, `yyyy-MM-dd`, both days included                         |
 | `minTotal`, `maxTotal` | total amount range, both bounds included                            |
@@ -133,6 +133,12 @@ Only orders waiting for confirmation, most expensive first:
 curl -u user:password "http://localhost:8080/api/orders?status=WAITING_FOR_CONFIRMATION&sort=DESC"
 ```
 
+Orders that are being prepared or are done and paid in cash or by card upfront:
+
+```bash
+curl -u user:password "http://localhost:8080/api/orders?status=PREPARING&status=DONE&paymentOption=CASH&paymentOption=CARD_UPFRONT"
+```
+
 Orders of Anakin from 3 December onwards with a total of at least 20, oldest first:
 
 ```bash
@@ -181,7 +187,7 @@ Thymeleaf pages on top of the same `OrderManager` as the REST API, styled with B
 - **`/orders`** - the order list
   - every column header sorts the list (order number, buyer, order time, status, payment, items, total);
     clicking the active column again reverses the direction
-  - a filter panel for buyer name, status, payment option, order date range and total range;
+  - a filter panel: any number of statuses and payment options, buyer name, order date range and total range;
     filters are kept while sorting, **Clear** shows how many are active and removes them,
     an invalid range is highlighted in red
   - a row opens the order when clicked

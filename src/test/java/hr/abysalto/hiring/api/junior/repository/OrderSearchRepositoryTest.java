@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
@@ -71,14 +72,28 @@ class OrderSearchRepositoryTest {
 
 	@Test
 	void filtersByStatus() {
-		assertThat(search(new OrderSearchCriteria(OrderStatus.PREPARING, null, null, null, null, null, null, null, null)))
+		assertThat(search(new OrderSearchCriteria(Set.of(OrderStatus.PREPARING), null, null, null, null, null, null, null, null)))
 				.containsExactly(6L, 8L, 2L);
 	}
 
 	@Test
 	void filtersByPaymentOption() {
-		assertThat(search(new OrderSearchCriteria(null, PaymentOption.CASH, null, null, null, null, null, null, null)))
+		assertThat(search(new OrderSearchCriteria(null, Set.of(PaymentOption.CASH), null, null, null, null, null, null, null)))
 				.containsExactly(9L, 1L, 6L, 4L);
+	}
+
+	@Test
+	void filtersByAnyOfSeveralStatuses() {
+		assertThat(search(new OrderSearchCriteria(Set.of(OrderStatus.PREPARING, OrderStatus.DONE), null,
+				null, null, null, null, null, null, null)))
+				.containsExactly(1L, 6L, 8L, 5L, 2L, 10L);
+	}
+
+	@Test
+	void filtersByAnyOfSeveralPaymentOptions() {
+		assertThat(search(new OrderSearchCriteria(null, Set.of(PaymentOption.CASH, PaymentOption.CARD_UPFRONT),
+				null, null, null, null, null, null, null)))
+				.containsExactly(9L, 7L, 1L, 6L, 8L, 2L, 4L);
 	}
 
 	@Test
@@ -112,7 +127,7 @@ class OrderSearchRepositoryTest {
 
 	@Test
 	void combinesFiltersWithSorting() {
-		OrderSearchCriteria criteria = new OrderSearchCriteria(OrderStatus.WAITING_FOR_CONFIRMATION, PaymentOption.CASH,
+		OrderSearchCriteria criteria = new OrderSearchCriteria(Set.of(OrderStatus.WAITING_FOR_CONFIRMATION), Set.of(PaymentOption.CASH),
 				null, LocalDate.of(2026, 12, 3), null, null, null, OrderSortField.TIME, Sort.Direction.ASC);
 
 		assertThat(search(criteria)).containsExactly(4L, 9L);
@@ -120,7 +135,7 @@ class OrderSearchRepositoryTest {
 
 	@Test
 	void returnsNothingWhenNoOrderMatches() {
-		assertThat(search(new OrderSearchCriteria(OrderStatus.DONE, PaymentOption.CARD_UPFRONT,
+		assertThat(search(new OrderSearchCriteria(Set.of(OrderStatus.DONE), Set.of(PaymentOption.CARD_UPFRONT),
 				null, null, null, null, null, null, null))).isEmpty();
 	}
 

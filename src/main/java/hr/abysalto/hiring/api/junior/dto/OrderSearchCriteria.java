@@ -2,8 +2,12 @@ package hr.abysalto.hiring.api.junior.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
@@ -22,10 +26,10 @@ import org.springframework.web.util.UriComponentsBuilder;
  * Every filter is optional; without any filter all orders are returned, highest total first.
  */
 public record OrderSearchCriteria(
-		@Parameter(description = "Only orders with this status")
-		OrderStatus status,
-		@Parameter(description = "Only orders with this payment option")
-		PaymentOption paymentOption,
+		@Parameter(description = "Only orders with one of these statuses, e.g. status=WAITING_FOR_CONFIRMATION&status=PREPARING")
+		Set<OrderStatus> status,
+		@Parameter(description = "Only orders with one of these payment options, e.g. paymentOption=CASH&paymentOption=CARD_ON_DELIVERY")
+		Set<PaymentOption> paymentOption,
 		@Parameter(description = "Part of the buyer's name, case insensitive")
 		@Size(max = 100) String buyer,
 		@Parameter(description = "Orders placed on or after this date (yyyy-MM-dd)")
@@ -42,6 +46,8 @@ public record OrderSearchCriteria(
 		Sort.Direction sort) {
 
 	public OrderSearchCriteria {
+		status = enumSet(OrderStatus.class, status);
+		paymentOption = enumSet(PaymentOption.class, paymentOption);
 		buyer = StringUtils.hasText(buyer) ? buyer.strip() : null;
 		sortBy = sortBy == null ? OrderSortField.TOTAL : sortBy;
 		sort = sort == null ? Sort.Direction.DESC : sort;
@@ -72,8 +78,12 @@ public record OrderSearchCriteria(
 		return new OrderSearchCriteria(null, null, null, null, null, null, null, this.sortBy, this.sort);
 	}
 
+	/**
+	 * Number of filters in use; several selected statuses count as one status filter.
+	 */
 	public long activeFilterCount() {
-		return Stream.of(this.status, this.paymentOption, this.buyer, this.from, this.to, this.minTotal, this.maxTotal)
+		long choices = Stream.of(this.status, this.paymentOption).filter(set -> !set.isEmpty()).count();
+		return choices + Stream.of(this.buyer, this.from, this.to, this.minTotal, this.maxTotal)
 				.filter(Objects::nonNull)
 				.count();
 	}
@@ -82,9 +92,10 @@ public record OrderSearchCriteria(
 	 * Link to the given path with these criteria as query parameters, e.g. for the sortable column headers.
 	 */
 	public String toUrl(String path) {
-		return UriComponentsBuilder.fromPath(path)
-				.queryParamIfPresent("status", Optional.ofNullable(this.status))
-				.queryParamIfPresent("paymentOption", Optional.ofNullable(this.paymentOption))
+		UriComponentsBuilder url = UriComponentsBuilder.fromPath(path);
+		this.status.forEach(value -> url.queryParam("status", value));
+		this.paymentOption.forEach(value -> url.queryParam("paymentOption", value));
+		return url
 				.queryParamIfPresent("buyer", Optional.ofNullable(this.buyer))
 				.queryParamIfPresent("from", Optional.ofNullable(this.from))
 				.queryParamIfPresent("to", Optional.ofNullable(this.to))
@@ -105,5 +116,17 @@ public record OrderSearchCriteria(
 	@AssertTrue(message = "'minTotal' must not be greater than 'maxTotal'")
 	public boolean isTotalRangeValid() {
 		return this.minTotal == null || this.maxTotal == null || this.minTotal.compareTo(this.maxTotal) <= 0;
+	}
+
+	/**
+	 * Read-only copy in declaration order, so links list the values in the same order every time.
+	 * A missing parameter and empty values (e.g. {@code status=}) mean "no filter".
+	 */
+	private static <E extends Enum<E>> Set<E> enumSet(Class<E> type, Collection<E> values) {
+		EnumSet<E> set = EnumSet.noneOf(type);
+		if (values != null) {
+			values.stream().filter(Objects::nonNull).forEach(set::add);
+		}
+		return Collections.unmodifiableSet(set);
 	}
 }

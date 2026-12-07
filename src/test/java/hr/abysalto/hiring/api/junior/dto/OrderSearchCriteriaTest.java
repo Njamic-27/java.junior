@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -96,7 +99,7 @@ class OrderSearchCriteriaTest {
 
 	@Test
 	void sortingKeepsFiltersAndClearingFiltersKeepsSorting() {
-		OrderSearchCriteria filtered = new OrderSearchCriteria(OrderStatus.PREPARING, PaymentOption.CASH, "han",
+		OrderSearchCriteria filtered = new OrderSearchCriteria(Set.of(OrderStatus.PREPARING), Set.of(PaymentOption.CASH), "han",
 				DEC_1, DEC_3, new BigDecimal("10"), null, OrderSortField.TIME, Sort.Direction.ASC);
 
 		assertThat(filtered.activeFilterCount()).isEqualTo(6);
@@ -107,10 +110,32 @@ class OrderSearchCriteriaTest {
 	}
 
 	@Test
+	void severalStatusesCountAsOneFilterAndAreLinkedInWorkflowOrder() {
+		OrderSearchCriteria criteria = new OrderSearchCriteria(
+				new LinkedHashSet<>(List.of(OrderStatus.DONE, OrderStatus.WAITING_FOR_CONFIRMATION)),
+				new LinkedHashSet<>(List.of(PaymentOption.CARD_ON_DELIVERY, PaymentOption.CASH)),
+				null, null, null, null, null, null, null);
+
+		assertThat(criteria.activeFilterCount()).isEqualTo(2);
+		assertThat(criteria.toUrl("/orders")).isEqualTo("/orders?status=WAITING_FOR_CONFIRMATION&status=DONE"
+				+ "&paymentOption=CASH&paymentOption=CARD_ON_DELIVERY&sortBy=TOTAL&sort=DESC");
+	}
+
+	@Test
+	void missingAndEmptyChoicesMeanNoFilter() {
+		OrderSearchCriteria criteria = new OrderSearchCriteria(Collections.singleton(null), null,
+				null, null, null, null, null, null, null);
+
+		assertThat(criteria.status()).isEmpty();
+		assertThat(criteria.paymentOption()).isEmpty();
+		assertThat(criteria).isEqualTo(OrderSearchCriteria.all());
+	}
+
+	@Test
 	void buildsLinkWithOnlyTheCriteriaThatAreSet() {
 		assertThat(OrderSearchCriteria.all().toUrl("/orders")).isEqualTo("/orders?sortBy=TOTAL&sort=DESC");
 
-		OrderSearchCriteria filtered = new OrderSearchCriteria(OrderStatus.PREPARING, null, "han solo",
+		OrderSearchCriteria filtered = new OrderSearchCriteria(Set.of(OrderStatus.PREPARING), null, "han solo",
 				DEC_1, null, new BigDecimal("10.50"), null, OrderSortField.BUYER, Sort.Direction.ASC);
 
 		assertThat(filtered.toUrl("/orders"))

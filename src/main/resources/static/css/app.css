@@ -371,27 +371,38 @@ a.ticket:hover {
     align-items: start;
 }
 
+/* On narrow screens the choices and the date range get a row of their own */
+.filter-grid > .filter-status,
+.filter-grid > .filter-payment,
+.filter-grid > .filter-date {
+    grid-column: 1 / -1;
+}
+
 @media (min-width: 992px) {
     .filter-grid {
         grid-template-columns: repeat(12, minmax(0, 1fr));
     }
 
-    .filter-grid > :nth-child(1),
-    .filter-grid > :nth-child(2),
-    .filter-grid > :nth-child(3) {
+    /* Row 1: the choices, row 2: the typed filters and the buttons */
+    .filter-grid > .filter-status,
+    .filter-grid > .filter-payment {
+        grid-column: span 6;
+    }
+
+    .filter-grid > .filter-buyer {
+        grid-column: span 3;
+    }
+
+    .filter-grid > .filter-date {
         grid-column: span 4;
     }
 
-    .filter-grid > :nth-child(4) {
-        grid-column: span 5;
-    }
-
-    .filter-grid > :nth-child(5) {
-        grid-column: span 4;
+    .filter-grid > .filter-total {
+        grid-column: span 3;
     }
 
     .filter-grid > .filter-actions {
-        grid-column: span 3;
+        grid-column: span 2;
         justify-content: flex-end;
     }
 }
@@ -841,3 +852,53 @@ th.sorted .sort-link .bi {
 .login-card h1 {
     margin-bottom: .25rem;
 }
+
+/* Order list: status and payment choices, any number can be selected */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .4rem .8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-weight: 600;
+    font-size: .92rem;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.chip:hover {
+    border-color: var(--ink-soft);
+    color: var(--ink);
+}
+
+.btn-check:checked + .chip {
+    border-color: var(--basil);
+    background: var(--basil-tint);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--basil);
+}
+
+.btn-check:focus-visible + .chip {
+    outline: 3px solid var(--basil-tint);
+    outline-offset: 2px;
+}
+
+.dot {
+    width: .55rem;
+    height: .55rem;
+    border-radius: 50%;
+}
+
+.dot-waiting_for_confirmation { background: var(--saffron); }
+.dot-preparing { background: var(--flame); }
+.dot-done { background: var(--basil); }

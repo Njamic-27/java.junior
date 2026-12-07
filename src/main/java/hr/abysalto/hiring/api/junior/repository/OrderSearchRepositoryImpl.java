@@ -2,6 +2,7 @@ package hr.abysalto.hiring.api.junior.repository;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -29,13 +30,13 @@ class OrderSearchRepositoryImpl implements OrderSearchRepository {
 		List<String> conditions = new ArrayList<>();
 		MapSqlParameterSource parameters = new MapSqlParameterSource();
 
-		if (criteria.status() != null) {
-			conditions.add("o.order_status = :status");
-			parameters.addValue("status", criteria.status().name());
+		if (!criteria.status().isEmpty()) {
+			conditions.add("o.order_status IN (:status)");
+			parameters.addValue("status", names(criteria.status()));
 		}
-		if (criteria.paymentOption() != null) {
-			conditions.add("o.payment_option = :paymentOption");
-			parameters.addValue("paymentOption", criteria.paymentOption().name());
+		if (!criteria.paymentOption().isEmpty()) {
+			conditions.add("o.payment_option IN (:paymentOption)");
+			parameters.addValue("paymentOption", names(criteria.paymentOption()));
 		}
 		if (criteria.buyer() != null) {
 			conditions.add("LOWER(CONCAT(b.first_name, ' ', b.last_name)) LIKE :buyer ESCAPE '!'");
@@ -60,6 +61,10 @@ class OrderSearchRepositoryImpl implements OrderSearchRepository {
 
 		String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
 		return this.jdbcOperations.queryForList(SELECT + where + " ORDER BY " + orderBy(criteria), parameters, Long.class);
+	}
+
+	private static List<String> names(Collection<? extends Enum<?>> values) {
+		return values.stream().map(Enum::name).toList();
 	}
 
 	/**
