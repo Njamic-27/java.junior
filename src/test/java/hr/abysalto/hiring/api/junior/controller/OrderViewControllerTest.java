@@ -2,7 +2,6 @@ package hr.abysalto.hiring.api.junior.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -229,9 +228,12 @@ class OrderViewControllerTest {
 						.param("currency", "EUR"))
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/new"))
-				.andExpect(model().attribute("errors", hasItem("items: must not be empty")))
-				.andExpect(model().attribute("errors", hasItem("paymentOption: must not be null")))
-				.andExpect(content().string(containsString("deliveryAddress.street: must not be blank")));
+				.andExpect(model().attributeHasFieldErrors("orderForm", "items", "paymentOption", "street", "contactNumber"))
+				.andExpect(content().string(containsString("Check the highlighted fields.")))
+				.andExpect(content().string(containsString("id=\"street\" type=\"text\" class=\"form-control is-invalid\"")))
+				.andExpect(content().string(containsString("<div class=\"invalid-feedback\">must not be blank</div>")))
+				.andExpect(content().string(containsString("must contain at least one item")))
+				.andExpect(content().string(not(containsString("id=\"city\" type=\"text\" class=\"form-control is-invalid\""))));
 
 		verifyNoInteractions(this.orderManager);
 	}

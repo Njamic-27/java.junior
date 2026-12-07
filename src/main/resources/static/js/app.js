@@ -19,4 +19,51 @@
             }
         });
     });
+
+    // Forms with the needs-validation class check their fields in the browser before sending:
+    // a field turns red when it is left empty or invalid and turns back as soon as it is fixed.
+    // The server validates again and has the final word.
+    const showValidity = field => {
+        const valid = field.checkValidity();
+        field.classList.toggle('is-invalid', !valid);
+        let feedback = field.parentElement.querySelector('.invalid-feedback.client-feedback');
+        if (valid) {
+            feedback?.remove();
+            return;
+        }
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback client-feedback';
+            field.parentElement.querySelectorAll('.invalid-feedback').forEach(old => old.remove());
+            field.insertAdjacentElement('afterend', feedback);
+        }
+        feedback.textContent = field.validationMessage;
+    };
+
+    document.querySelectorAll('form.needs-validation').forEach(form => {
+        const fields = () => form.querySelectorAll('input:not([type=hidden]), select, textarea');
+
+        form.addEventListener('focusout', event => {
+            if (event.target.matches('input, select, textarea')) {
+                showValidity(event.target);
+            }
+        });
+        form.addEventListener('input', event => {
+            if (event.target.classList.contains('is-invalid')) {
+                showValidity(event.target);
+            }
+        });
+        form.addEventListener('submit', event => {
+            const invalid = [...fields()].filter(field => !field.checkValidity());
+            fields().forEach(field => {
+                if (!field.checkValidity()) {
+                    showValidity(field);
+                }
+            });
+            if (invalid.length > 0) {
+                event.preventDefault();
+                invalid[0].focus();
+            }
+        });
+    });
 })();

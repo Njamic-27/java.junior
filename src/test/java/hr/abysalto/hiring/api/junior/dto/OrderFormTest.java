@@ -40,6 +40,19 @@ class OrderFormTest {
 	}
 
 	@Test
+	void requestErrorsAreMappedToTheFormFieldsTheyBelongTo() {
+		OrderForm form = new OrderForm();
+		form.getItems().get(1).setName("Burger");
+		form.getItems().get(3).setName("Lemonade");
+
+		assertThat(form.fieldOf("buyerId")).isEqualTo("buyerId");
+		assertThat(form.fieldOf("deliveryAddress.city")).isEqualTo("city");
+		assertThat(form.fieldOf("items")).isEqualTo("items");
+		assertThat(form.fieldOf("items[0].price")).isEqualTo("items[1].price");
+		assertThat(form.fieldOf("items[1].quantity")).isEqualTo("items[3].quantity");
+	}
+
+	@Test
 	void partiallyFilledItemRowIsKeptSoValidationCanReportIt() {
 		OrderForm form = new OrderForm();
 		form.getItems().get(0).setName("Burger");

@@ -3,7 +3,6 @@ package hr.abysalto.hiring.api.junior.controller;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import hr.abysalto.hiring.api.junior.dto.CreateOrderRequest;
 import hr.abysalto.hiring.api.junior.dto.OrderForm;
@@ -14,6 +13,7 @@ import hr.abysalto.hiring.api.junior.manager.BuyerManager;
 import hr.abysalto.hiring.api.junior.manager.OrderManager;
 import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import hr.abysalto.hiring.api.junior.model.PaymentOption;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
@@ -66,16 +66,20 @@ public class OrderViewController {
 		return orderFormPage(model);
 	}
 
+	/**
+	 * The form is validated by the rules of {@link CreateOrderRequest}, the same as the REST API.
+	 * Every error is attached to the form field it belongs to, so the page can highlight it.
+	 */
 	@PostMapping
 	public String create(@ModelAttribute OrderForm orderForm, BindingResult bindingResult, Model model) {
 		CreateOrderRequest request = orderForm.toRequest();
-		List<String> errors = Stream.concat(
-						bindingResult.getFieldErrors().stream().map(error -> error.getField() + ": invalid value"),
-						this.validator.validate(request).stream().map(violation -> violation.getPropertyPath() + ": " + violation.getMessage()))
-				.sorted()
-				.toList();
-		if (!errors.isEmpty()) {
-			model.addAttribute("errors", errors);
+		for (ConstraintViolation<CreateOrderRequest> violation : this.validator.validate(request)) {
+			String field = orderForm.fieldOf(violation.getPropertyPath().toString());
+			if (!bindingResult.hasFieldErrors(field)) {
+				bindingResult.rejectValue(field, "invalid", violation.getMessage());
+			}
+		}
+		if (bindingResult.hasErrors()) {
 			return orderFormPage(model);
 		}
 		OrderResponse order = this.orderManager.create(request);

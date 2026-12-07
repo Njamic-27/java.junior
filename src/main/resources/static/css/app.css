@@ -255,6 +255,10 @@ h2 { font-size: 1.25rem; }
     font-weight: 600;
 }
 
+.invalid-feedback::first-letter {
+    text-transform: uppercase;
+}
+
 /* Tables */
 .table {
     --bs-table-bg: transparent;
@@ -518,4 +522,63 @@ th.sorted .sort-link .bi {
 
 .empty-state h2 {
     margin: .5rem 0 .25rem;
+}
+
+/* Forms split into sections */
+.form-section {
+    padding: 1.25rem 1.5rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.form-section h2 {
+    margin-bottom: 1rem;
+}
+
+.section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.section-heading h2 {
+    margin-bottom: .2rem;
+}
+
+.hint,
+.optional {
+    color: var(--ink-soft);
+    font-weight: 400;
+}
+
+.optional {
+    font-size: .875rem;
+}
+
+.currency-field {
+    width: 11rem;
+}
+
+.items-table {
+    min-width: 520px;
+}
+
+.items-table > :not(caption) > * > * {
+    padding: .4rem .5rem .4rem 0;
+    border: 0;
+}
+
+.items-table .col-quantity {
+    width: 8rem;
+}
+
+.items-table .col-price {
+    width: 10rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: .75rem;
+    margin-top: 1.5rem;
 }
