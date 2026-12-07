@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +52,29 @@ class BuyerPagesIntegrationTest {
 	}
 
 	@Test
+	void savingABuyerShowsAMessage() throws Exception {
+		this.mockMvc.perform(post("/buyer/save")
+						.param("firstName", "Obi-Wan")
+						.param("lastName", "Kenobi"))
+				.andExpect(flash().attribute("message", "Buyer Obi-Wan Kenobi saved"));
+	}
+
+	@Test
+	void buyerWithoutNameIsNotSavedAndTheFieldsAreHighlighted() throws Exception {
+		this.mockMvc.perform(post("/buyer/save")
+						.param("firstName", " ")
+						.param("lastName", ""))
+				.andExpect(status().isOk())
+				.andExpect(view().name("buyer/form"))
+				.andExpect(model().attributeHasFieldErrors("buyer", "firstName", "lastName"))
+				.andExpect(content().string(containsString("Check the highlighted fields.")))
+				.andExpect(content().string(containsString("class=\"form-control is-invalid\"")));
+
+		this.mockMvc.perform(get("/buyer/"))
+				.andExpect(content().string(containsString("5 buyers")));
+	}
+
+		@Test
 	void updateFormShowsExistingBuyer() throws Exception {
 		this.mockMvc.perform(get("/buyer/showFormForUpdate/2"))
 				.andExpect(status().isOk())

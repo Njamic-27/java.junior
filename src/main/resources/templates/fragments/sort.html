@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+    <tr>
+        <!--/* Column header of the order list: a link that sorts by this column, keeping the filters. */-->
+        <th th:fragment="sortHeader(field, label, align)"
+            th:with="active=${criteria.sortBy.name() == field}, ascending=${criteria.sort.name() == 'ASC'}"
+            th:class="${align}" th:classappend="${active} ? 'sorted'"
+            th:attr="aria-sort=${active} ? (${ascending} ? 'ascending' : 'descending') : 'none'">
+            <a class="sort-link" th:href="@{${criteria.sortedBy(field).toUrl('/orders')}}"
+               th:title="|Sort by ${#strings.toLowerCase(label)}|">
+                <span th:text="${label}">Column</span>
+                <i class="bi" aria-hidden="true"
+                   th:classappend="${!active} ? 'bi-arrow-down-up' : (${ascending} ? 'bi-sort-up' : 'bi-sort-down')"></i>
+            </a>
+        </th>
+    </tr>
+</table>
+</body>
+</html>

@@ -7,6 +7,8 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import hr.abysalto.hiring.api.junior.model.OrderStatus;
+import hr.abysalto.hiring.api.junior.model.PaymentOption;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -71,6 +73,48 @@ class OrderSearchCriteriaTest {
 	@Test
 	void rejectsNegativeTotals() {
 		assertThat(invalidFields(criteria(null, null, null, "-1", "-1"))).containsExactlyInAnyOrder("minTotal", "maxTotal");
+	}
+
+	@Test
+	void choosingAnotherColumnUsesItsFirstDirection() {
+		OrderSearchCriteria byTotal = OrderSearchCriteria.all();
+
+		assertThat(byTotal.sortedBy(OrderSortField.BUYER).sort()).isEqualTo(Sort.Direction.ASC);
+		assertThat(byTotal.sortedBy(OrderSortField.TIME).sort()).isEqualTo(Sort.Direction.DESC);
+	}
+
+	@Test
+	void choosingTheSameColumnReversesTheDirection() {
+		OrderSearchCriteria byTotal = OrderSearchCriteria.all();
+
+		OrderSearchCriteria ascending = byTotal.sortedBy(OrderSortField.TOTAL);
+
+		assertThat(ascending.sortBy()).isEqualTo(OrderSortField.TOTAL);
+		assertThat(ascending.sort()).isEqualTo(Sort.Direction.ASC);
+		assertThat(ascending.sortedBy(OrderSortField.TOTAL).sort()).isEqualTo(Sort.Direction.DESC);
+	}
+
+	@Test
+	void sortingKeepsFiltersAndClearingFiltersKeepsSorting() {
+		OrderSearchCriteria filtered = new OrderSearchCriteria(OrderStatus.PREPARING, PaymentOption.CASH, "han",
+				DEC_1, DEC_3, new BigDecimal("10"), null, OrderSortField.TIME, Sort.Direction.ASC);
+
+		assertThat(filtered.activeFilterCount()).isEqualTo(6);
+		assertThat(filtered.sortedBy(OrderSortField.BUYER).activeFilterCount()).isEqualTo(6);
+		assertThat(filtered.withoutFilters())
+				.isEqualTo(new OrderSearchCriteria(null, null, null, null, null, null, null, OrderSortField.TIME, Sort.Direction.ASC));
+		assertThat(filtered.withoutFilters().activeFilterCount()).isZero();
+	}
+
+	@Test
+	void buildsLinkWithOnlyTheCriteriaThatAreSet() {
+		assertThat(OrderSearchCriteria.all().toUrl("/orders")).isEqualTo("/orders?sortBy=TOTAL&sort=DESC");
+
+		OrderSearchCriteria filtered = new OrderSearchCriteria(OrderStatus.PREPARING, null, "han solo",
+				DEC_1, null, new BigDecimal("10.50"), null, OrderSortField.BUYER, Sort.Direction.ASC);
+
+		assertThat(filtered.toUrl("/orders"))
+				.isEqualTo("/orders?status=PREPARING&buyer=han%20solo&from=2026-12-01&minTotal=10.50&sortBy=BUYER&sort=ASC");
 	}
 
 	private static OrderSearchCriteria criteria(String buyer, LocalDate from, LocalDate to, String minTotal, String maxTotal) {

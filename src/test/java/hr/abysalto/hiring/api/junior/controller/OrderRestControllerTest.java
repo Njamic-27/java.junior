@@ -87,7 +87,7 @@ class OrderRestControllerTest {
 
 		this.mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(orderWithoutItems))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.errors.items").value("must not be empty"));
+				.andExpect(jsonPath("$.errors.items").value("must contain at least one item"));
 	}
 
 	@Test

@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Size;
 public record OrderItemRequest(
 		@NotBlank @Size(max = 100) String name,
 		@Positive int quantity,
-		@NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal price) {
+		@NotNull(message = "must be entered") @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal price) {
 
 	public OrderItem toOrderItem() {
 		return new OrderItem(this.name, this.quantity, this.price);

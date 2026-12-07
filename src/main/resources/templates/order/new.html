@@ -2,87 +2,132 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('New order')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<div class="container">
-    <a th:href="@{/orders}">&larr; All orders</a>
-    <h3 class="mt-2 mb-3">New order</h3>
-
-    <div th:if="${errors}" class="alert alert-danger">
-        Please correct the following:
-        <ul class="mb-0">
-            <li th:each="error : ${errors}" th:text="${error}">field: message</li>
-        </ul>
+<nav th:replace="~{fragments/layout :: navbar('orders')}"></nav>
+<main class="page container-xl">
+    <a th:href="@{/orders}" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> All orders</a>
+    <div class="page-header">
+        <h1>New order</h1>
     </div>
 
-    <form th:action="@{/orders}" th:object="${orderForm}" method="post">
-        <div class="form-row">
-            <div class="form-group col-md-6">
-                <label for="buyerId">Buyer</label>
-                <select id="buyerId" th:field="*{buyerId}" class="form-control">
-                    <option value="">Choose a buyer</option>
-                    <option th:each="buyer : ${buyers}" th:value="${buyer.buyerId}" th:text="${buyer.fullName()}">Buyer</option>
-                </select>
-            </div>
-            <div class="form-group col-md-6">
-                <label for="paymentOption">Payment</label>
-                <select id="paymentOption" th:field="*{paymentOption}" class="form-control">
-                    <option value="">Choose a payment option</option>
-                    <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option.label}">Cash</option>
-                </select>
-            </div>
+    <form th:action="@{/orders}" th:object="${orderForm}" method="post" class="needs-validation order-form" novalidate>
+        <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger" role="alert" id="form-errors">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Check the highlighted fields.
         </div>
 
-        <div class="form-row">
-            <div class="form-group col-md-4">
-                <label for="city">City</label>
-                <input id="city" type="text" th:field="*{city}" class="form-control">
+        <section class="panel form-section" aria-labelledby="buyer-heading">
+            <h2 id="buyer-heading">Buyer and payment</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="buyerId">Buyer</label>
+                    <select id="buyerId" th:field="*{buyerId}" class="form-select" th:errorclass="is-invalid" required>
+                        <option value="">Choose a buyer</option>
+                        <option th:each="buyer : ${buyers}" th:value="${buyer.buyerId}" th:text="${buyer.fullName()}">Buyer</option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{buyerId}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="paymentOption">Payment</label>
+                    <select id="paymentOption" th:field="*{paymentOption}" class="form-select" th:errorclass="is-invalid" required>
+                        <option value="">Choose a payment option</option>
+                        <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option.label}">Cash</option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{paymentOption}"></div>
+                </div>
             </div>
-            <div class="form-group col-md-5">
-                <label for="street">Street</label>
-                <input id="street" type="text" th:field="*{street}" class="form-control">
+        </section>
+
+        <section class="panel form-section" aria-labelledby="delivery-heading">
+            <h2 id="delivery-heading">Delivery</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="city">City</label>
+                    <input id="city" type="text" th:field="*{city}" class="form-control" th:errorclass="is-invalid"
+                           required maxlength="100" autocomplete="address-level2">
+                    <div class="invalid-feedback" th:errors="*{city}"></div>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="street">Street</label>
+                    <input id="street" type="text" th:field="*{street}" class="form-control" th:errorclass="is-invalid"
+                           required maxlength="100" autocomplete="address-line1">
+                    <div class="invalid-feedback" th:errors="*{street}"></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="homeNumber">House number <span class="optional">optional</span></label>
+                    <input id="homeNumber" type="text" th:field="*{homeNumber}" class="form-control" th:errorclass="is-invalid"
+                           maxlength="100">
+                    <div class="invalid-feedback" th:errors="*{homeNumber}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="contactNumber">Contact number</label>
+                    <input id="contactNumber" type="tel" th:field="*{contactNumber}" class="form-control" th:errorclass="is-invalid"
+                           required minlength="6" maxlength="21" inputmode="tel" autocomplete="tel" placeholder="+385 91 123 4567">
+                    <div class="invalid-feedback" th:errors="*{contactNumber}"></div>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label" for="note">Note <span class="optional">optional</span></label>
+                    <input id="note" type="text" th:field="*{note}" class="form-control" th:errorclass="is-invalid"
+                           maxlength="500" placeholder="E.g. ring the bell twice">
+                    <div class="invalid-feedback" th:errors="*{note}"></div>
+                </div>
             </div>
-            <div class="form-group col-md-3">
-                <label for="homeNumber">Number</label>
-                <input id="homeNumber" type="text" th:field="*{homeNumber}" class="form-control">
+        </section>
+
+        <section class="panel form-section" aria-labelledby="items-heading">
+            <div class="section-heading">
+                <div>
+                    <h2 id="items-heading">Items</h2>
+                    <p class="hint">Fill in as many rows as needed, empty rows are ignored.</p>
+                </div>
+                <div class="currency-field">
+                    <label class="form-label" for="currency">Currency</label>
+                    <input id="currency" type="text" th:field="*{currency}" class="form-control" th:errorclass="is-invalid"
+                           required maxlength="3" pattern="[A-Z]{3}" title="Three capital letters, e.g. EUR">
+                    <div class="invalid-feedback" th:errors="*{currency}"></div>
+                </div>
             </div>
+
+            <div class="invalid-feedback d-block mb-2" th:if="${#fields.hasErrors('items')}" id="items-error">
+                Items <span th:errors="*{items}">must contain at least one item</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table items-table">
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th class="col-quantity">Quantity</th>
+                        <th class="col-price">Price</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item, row : *{items}">
+                        <td>
+                            <input type="text" th:field="*{items[__${row.index}__].name}" class="form-control"
+                                   th:errorclass="is-invalid" maxlength="100" th:attr="aria-label=|Item ${row.count} name|">
+                            <div class="invalid-feedback" th:errors="*{items[__${row.index}__].name}"></div>
+                        </td>
+                        <td>
+                            <input type="number" min="1" th:field="*{items[__${row.index}__].quantity}" class="form-control"
+                                   th:errorclass="is-invalid" th:attr="aria-label=|Item ${row.count} quantity|">
+                            <div class="invalid-feedback" th:errors="*{items[__${row.index}__].quantity}"></div>
+                        </td>
+                        <td>
+                            <input type="number" min="0" step="0.01" th:field="*{items[__${row.index}__].price}" class="form-control"
+                                   th:errorclass="is-invalid" th:attr="aria-label=|Item ${row.count} price|">
+                            <div class="invalid-feedback" th:errors="*{items[__${row.index}__].price}"></div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Create order</button>
+            <a th:href="@{/orders}" class="btn btn-outline-secondary btn-lg">Cancel</a>
         </div>
-
-        <div class="form-row">
-            <div class="form-group col-md-4">
-                <label for="contactNumber">Contact number</label>
-                <input id="contactNumber" type="tel" th:field="*{contactNumber}" class="form-control" placeholder="+385 91 123 4567">
-            </div>
-            <div class="form-group col-md-2">
-                <label for="currency">Currency</label>
-                <input id="currency" type="text" th:field="*{currency}" class="form-control" maxlength="3">
-            </div>
-            <div class="form-group col-md-6">
-                <label for="note">Note</label>
-                <input id="note" type="text" th:field="*{note}" class="form-control">
-            </div>
-        </div>
-
-        <h5>Items</h5>
-        <p class="text-muted small">Fill in as many rows as needed, empty rows are ignored.</p>
-        <table class="table table-sm">
-            <thead>
-            <tr>
-                <th>Name</th>
-                <th style="width: 120px">Quantity</th>
-                <th style="width: 160px">Price</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="item, row : *{items}">
-                <td><input type="text" th:field="*{items[__${row.index}__].name}" class="form-control"></td>
-                <td><input type="number" min="1" th:field="*{items[__${row.index}__].quantity}" class="form-control"></td>
-                <td><input type="number" min="0" step="0.01" th:field="*{items[__${row.index}__].price}" class="form-control"></td>
-            </tr>
-            </tbody>
-        </table>
-
-        <button type="submit" class="btn btn-primary">Create order</button>
     </form>
-</div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>
