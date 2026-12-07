@@ -3,29 +3,51 @@
 Abysalto technical assignment (Junior Backend Developer): a restaurant order management module
 built on top of the provided Spring Boot skeleton.
 
-## Requirements
+## Running the application
 
+There are two ways to run it. Both start the same application on `http://localhost:8080`
+with an in-memory H2 database, so all data is reset on every restart. Tables are created from
+`src/main/resources/schema.sql` and filled with sample data from `src/main/resources/data.sql` on startup.
+
+First get the code:
+
+```bash
+git clone https://github.com/Njamic-27/java.junior.git
+cd java.junior
+```
+
+### Option 1: with Java
+
+Requirements:
 - JDK 17 or newer (`JAVA_HOME` must point to it)
 - No Maven installation needed: the project ships with the Maven Wrapper (`mvnw` / `mvnw.cmd`)
 
-## Build
+```bash
+./mvnw spring-boot:run      # Linux / macOS / Git Bash
+mvnw.cmd spring-boot:run    # Windows (cmd / PowerShell)
+```
+
+To build the project and run all tests:
 
 ```bash
 ./mvnw clean install        # Linux / macOS / Git Bash
 mvnw.cmd clean install      # Windows (cmd / PowerShell)
 ```
 
-This compiles the project and runs all tests.
+### Option 2: with Docker (no Java needed)
 
-## Run
+Requirements: [Docker](https://docs.docker.com/get-docker/).
 
 ```bash
-./mvnw spring-boot:run
+docker build -t restaurant-orders .
+docker run --rm -p 8080:8080 restaurant-orders
 ```
 
-The application starts on `http://localhost:8080` with an in-memory H2 database,
-so all data is reset on every restart. Tables are created from `src/main/resources/schema.sql`
-and filled with sample data from `src/main/resources/data.sql` on startup.
+`docker build` compiles the application inside a container (the first build downloads Java and the
+dependencies and takes a few minutes); `docker run` starts it, and `Ctrl+C` stops it. Tests are not run
+during the image build; run them with option 1.
+
+### After starting
 
 | What       | URL                                           | Credentials         |
 |------------|-----------------------------------------------|---------------------|
@@ -295,7 +317,8 @@ saves and loads them together with the order (`@MappedCollection`).
 | Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |
 | End to end       | `OrderApiIntegrationTest`, `OrderPagesIntegrationTest`, `BuyerPagesIntegrationTest`, `LoginTest`, `StaticResourcesTest` (`@SpringBootTest` + MockMvc on the seeded database) |
 
-Every pull request is built and tested by GitHub Actions (`.github/workflows/build.yml`).
+Every pull request is built and tested by GitHub Actions (`.github/workflows/build.yml`), which also
+builds the Docker image, starts it and checks that the application answers.
 
 ## Development workflow
 
@@ -306,4 +329,4 @@ and merged into `main` through pull requests. Commit messages start with the bra
 ## Tech stack
 
 Java 17, Spring Boot 3.4, Spring Data JDBC, H2, Spring Security, Thymeleaf, Bootstrap 5 (WebJars),
-springdoc-openapi, Lombok.
+springdoc-openapi, Lombok, Docker (optional).
