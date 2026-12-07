@@ -9,21 +9,37 @@
         <h1 th:text="${buyer.buyerId == null} ? 'Add new buyer' : 'Update buyer'">Buyer</h1>
     </div>
 
-    <form th:action="@{/buyer/save}" th:object="${buyer}" method="post" class="col-md-6">
-        <input type="hidden" th:field="*{buyerId}">
-        <div class="mb-3">
-            <label class="form-label" for="firstName">First name</label>
-            <input id="firstName" type="text" th:field="*{firstName}" class="form-control" required maxlength="100">
+    <form th:action="@{/buyer/save}" th:object="${buyer}" method="post" class="needs-validation narrow-form" novalidate>
+        <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Check the highlighted fields.
         </div>
-        <div class="mb-3">
-            <label class="form-label" for="lastName">Last name</label>
-            <input id="lastName" type="text" th:field="*{lastName}" class="form-control" required maxlength="100">
+        <section class="panel form-section">
+            <input type="hidden" th:field="*{buyerId}">
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="firstName">First name</label>
+                    <input id="firstName" type="text" th:field="*{firstName}" class="form-control" th:errorclass="is-invalid"
+                           required maxlength="100" autocomplete="given-name">
+                    <div class="invalid-feedback" th:errors="*{firstName}"></div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="lastName">Last name</label>
+                    <input id="lastName" type="text" th:field="*{lastName}" class="form-control" th:errorclass="is-invalid"
+                           required maxlength="100" autocomplete="family-name">
+                    <div class="invalid-feedback" th:errors="*{lastName}"></div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="title">Title <span class="optional">optional</span></label>
+                    <input id="title" type="text" th:field="*{title}" class="form-control" th:errorclass="is-invalid"
+                           maxlength="100" placeholder="E.g. Princess">
+                    <div class="invalid-feedback" th:errors="*{title}"></div>
+                </div>
+            </div>
+        </section>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Save buyer</button>
+            <a th:href="@{/buyer/}" class="btn btn-outline-secondary btn-lg">Cancel</a>
         </div>
-        <div class="mb-3">
-            <label class="form-label" for="title">Title</label>
-            <input id="title" type="text" th:field="*{title}" class="form-control" maxlength="100">
-        </div>
-        <button type="submit" class="btn btn-primary">Save buyer</button>
     </form>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

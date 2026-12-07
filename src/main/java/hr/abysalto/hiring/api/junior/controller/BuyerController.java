@@ -9,10 +9,12 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,8 +50,13 @@ public class BuyerController {
 	}
 
 	@PostMapping("/save")
-	public String saveBuyer(@ModelAttribute("buyer") Buyer buyer) {
+	public String saveBuyer(@Valid @ModelAttribute("buyer") Buyer buyer, BindingResult bindingResult,
+			RedirectAttributes redirectAttributes) {
+		if (bindingResult.hasErrors()) {
+			return "buyer/form";
+		}
 		this.buyerManager.save(buyer);
+		redirectAttributes.addFlashAttribute("message", "Buyer " + buyer.fullName() + " saved");
 		return "redirect:/buyer/";
 	}
 

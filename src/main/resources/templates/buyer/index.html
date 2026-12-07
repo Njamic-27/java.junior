@@ -5,37 +5,53 @@
 <nav th:replace="~{fragments/layout :: navbar('buyers')}"></nav>
 <main class="page container-xl">
     <div class="page-header">
-        <h1>Buyers</h1>
+        <div>
+            <h1>Buyers</h1>
+            <p class="lead-text" th:text="${#lists.size(buyerList) == 1} ? '1 buyer' : |${#lists.size(buyerList)} buyers|">5 buyers</p>
+        </div>
         <a th:href="@{/buyer/addnew}" class="btn btn-primary"><i class="bi bi-person-plus" aria-hidden="true"></i> Add buyer</a>
     </div>
 
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
     <div class="panel table-responsive">
-        <table class="table">
+        <table class="table buyer-table">
             <thead>
             <tr>
-                <th>First name</th>
-                <th>Last name</th>
+                <th>Name</th>
                 <th>Title</th>
-                <th class="text-end">Actions</th>
+                <th class="text-end"><span class="visually-hidden">Actions</span></th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="buyer : ${buyerList}">
-                <td th:text="${buyer.firstName}"></td>
-                <td th:text="${buyer.lastName}"></td>
-                <td th:text="${buyer.title}"></td>
-                <td class="text-end">
-                    <a th:href="@{/buyer/showFormForUpdate/{id}(id=${buyer.buyerId})}" class="btn btn-sm btn-outline-secondary">Update</a>
+            <tr th:each="buyer : ${buyerList}" class="buyer-row">
+                <td>
+                    <span class="avatar" aria-hidden="true"
+                          th:text="|${#strings.substring(buyer.firstName, 0, 1)}${#strings.substring(buyer.lastName, 0, 1)}|">JH</span>
+                    <span class="fw-semibold" th:text="${buyer.firstName}">Jabba</span>
+                    <span class="fw-semibold" th:text="${buyer.lastName}">Hutt</span>
+                </td>
+                <td th:text="${buyer.title}" class="text-body-secondary"></td>
+                <td class="text-end row-actions">
+                    <a th:href="@{/buyer/showFormForUpdate/{id}(id=${buyer.buyerId})}" class="btn btn-sm btn-outline-secondary"
+                       th:attr="aria-label=|Update ${buyer.fullName()}|">
+                        <i class="bi bi-pencil" aria-hidden="true"></i> Update
+                    </a>
                     <form th:action="@{/buyer/deleteBuyer/{id}(id=${buyer.buyerId})}" method="post" class="d-inline"
                           th:attr="data-confirm=|Delete ${buyer.fullName()}?|">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" th:attr="aria-label=|Delete ${buyer.fullName()}|">
+                            <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+                        </button>
                     </form>
                 </td>
             </tr>
             </tbody>
         </table>
+        <div th:if="${#lists.isEmpty(buyerList)}" class="empty-state">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <h2>No buyers yet</h2>
+            <a th:href="@{/buyer/addnew}" class="btn btn-primary">Add the first buyer</a>
+        </div>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
