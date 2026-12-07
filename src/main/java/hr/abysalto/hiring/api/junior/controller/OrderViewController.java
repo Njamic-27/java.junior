@@ -91,6 +91,7 @@ public class OrderViewController {
 		OrderResponse order = this.orderManager.getByNr(orderNr);
 		model.addAttribute("order", order);
 		model.addAttribute("nextStatuses", order.status().nextStatuses());
+		model.addAttribute("statuses", OrderStatus.values());
 		return "order/details";
 	}
 

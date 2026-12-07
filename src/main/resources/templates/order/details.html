@@ -1,75 +1,111 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Order')}"></head>
+<head th:replace="~{fragments/layout :: head(|Order ${order.orderNr}|)}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar('orders')}"></nav>
 <main class="page container-xl">
     <a th:href="@{/orders}" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> All orders</a>
 
     <div class="page-header">
-        <h1>Order <span class="ticket" th:text="${order.orderNr}">1</span></h1>
+        <div>
+            <h1>Order <span class="ticket ticket-large" th:text="${order.orderNr}">1</span></h1>
+            <p class="lead-text">
+                <span th:text="${order.buyerName}">Buyer</span>,
+                placed <span class="num" th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy')}">01.01.2026</span>
+                at <span class="num" th:text="${#temporals.format(order.orderTime, 'HH:mm')}">12:00</span>
+            </p>
+        </div>
         <span th:replace="~{fragments/layout :: statusBadge(${order.status})}"></span>
     </div>
 
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <div class="row g-4">
-        <div class="col-lg-7">
-            <dl class="row mb-0">
-                <dt class="col-sm-5">Buyer</dt>
-                <dd class="col-sm-7" th:text="${order.buyerName}">Buyer</dd>
-                <dt class="col-sm-5">Order time</dt>
-                <dd class="col-sm-7" th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</dd>
-                <dt class="col-sm-5">Payment</dt>
-                <dd class="col-sm-7" th:text="${order.paymentOption.label}">Cash</dd>
-                <dt class="col-sm-5">Delivery address</dt>
-                <dd class="col-sm-7"
-                    th:text="|${order.deliveryAddress.street} ${order.deliveryAddress.homeNumber ?: ''}, ${order.deliveryAddress.city}|">
-                    Street 1, City</dd>
-                <dt class="col-sm-5">Contact number</dt>
-                <dd class="col-sm-7" th:text="${order.contactNumber}">+385</dd>
-                <dt class="col-sm-5">Note</dt>
-                <dd class="col-sm-7" th:text="${order.note ?: '-'}">-</dd>
-            </dl>
-        </div>
-
-        <div class="col-lg-5">
-            <h2>Status</h2>
-            <p th:if="${#lists.isEmpty(nextStatuses)}">This order is finished.</p>
+    <section class="panel status-panel" aria-labelledby="progress-heading">
+        <h2 id="progress-heading" class="visually-hidden">Progress</h2>
+        <ol class="stepper">
+            <li th:each="step : ${statuses}" class="step"
+                th:with="passed=${step.ordinal() < order.status.ordinal() or order.status.name() == 'DONE'}"
+                th:classappend="${passed} ? 'step-passed' : (${step == order.status} ? 'step-current')"
+                th:attr="aria-current=${step == order.status} ? 'step'">
+                <span class="step-marker" aria-hidden="true">
+                    <i th:if="${passed}" class="bi bi-check-lg"></i>
+                </span>
+                <span class="step-label" th:text="${step.label}">Preparing</span>
+            </li>
+        </ol>
+        <div class="status-action">
+            <p th:if="${#lists.isEmpty(nextStatuses)}" class="finished">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i> This order is finished.
+            </p>
             <form th:each="next : ${nextStatuses}" th:action="@{/orders/{orderNr}/status(orderNr=${order.orderNr})}"
-                  method="post" class="d-inline">
+                  method="post">
                 <input type="hidden" name="status" th:value="${next}">
-                <button type="submit" class="btn btn-primary" th:text="|Move to ${next.label}|">Move to next status</button>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi" aria-hidden="true"
+                       th:classappend="${next.name() == 'PREPARING'} ? 'bi-fire' : 'bi-bag-check'"></i>
+                    <span th:text="|Move to ${next.label}|">Move to next status</span>
+                </button>
             </form>
         </div>
-    </div>
+    </section>
 
-    <h2 class="mt-4">Items</h2>
-    <div class="panel table-responsive">
-        <table class="table">
-            <thead>
-            <tr>
-                <th>Item</th>
-                <th class="text-end">Quantity</th>
-                <th class="text-end">Price</th>
-                <th class="text-end">Line total</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="item : ${order.items}">
-                <td th:text="${item.name}">Item</td>
-                <td class="text-end num" th:text="${item.quantity}">1</td>
-                <td class="text-end"><span th:replace="~{fragments/layout :: money(${item.price}, ${order.currency})}"></span></td>
-                <td class="text-end"><span th:replace="~{fragments/layout :: money(${item.lineTotal}, ${order.currency})}"></span></td>
-            </tr>
-            </tbody>
-            <tfoot>
-            <tr>
-                <th colspan="3" class="text-end">Total</th>
-                <th class="text-end"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></th>
-            </tr>
-            </tfoot>
-        </table>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="panel" aria-labelledby="items-heading">
+                <div class="panel-body pb-0">
+                    <h2 id="items-heading">Items <span class="count" th:text="${order.itemCount}">6</span></h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Price</th>
+                            <th class="text-end">Line total</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${order.items}">
+                            <td class="fw-semibold" th:text="${item.name}">Item</td>
+                            <td class="text-end num" th:text="|${item.quantity} ×|">1 ×</td>
+                            <td class="text-end"><span th:replace="~{fragments/layout :: money(${item.price}, ${order.currency})}"></span></td>
+                            <td class="text-end"><span th:replace="~{fragments/layout :: money(${item.lineTotal}, ${order.currency})}"></span></td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr class="total-row">
+                            <th colspan="3" class="text-end">Total</th>
+                            <td class="text-end"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="panel panel-body facts" aria-labelledby="delivery-heading">
+                <h2 id="delivery-heading">Delivery</h2>
+                <dl>
+                    <dt>Buyer</dt>
+                    <dd th:text="${order.buyerName}">Buyer</dd>
+                    <dt>Address</dt>
+                    <dd th:text="|${order.deliveryAddress.street} ${order.deliveryAddress.homeNumber ?: ''}, ${order.deliveryAddress.city}|">
+                        Street 1, City</dd>
+                    <dt>Contact number</dt>
+                    <dd><a th:href="|tel:${order.contactNumber}|" th:text="${order.contactNumber}">+385</a></dd>
+                    <dt>Note</dt>
+                    <dd th:text="${order.note ?: 'No note'}" th:classappend="${order.note == null} ? 'text-body-secondary'">-</dd>
+                </dl>
+                <h2>Payment</h2>
+                <p class="mb-0">
+                    <i class="bi payment-icon" aria-hidden="true"
+                       th:classappend="${order.paymentOption.name() == 'CASH'} ? 'bi-cash-coin' : 'bi-credit-card'"></i>
+                    <span th:text="${order.paymentOption.label}">Cash</span>
+                </p>
+            </section>
+        </div>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
