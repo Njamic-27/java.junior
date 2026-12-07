@@ -5,59 +5,126 @@
 <nav th:replace="~{fragments/layout :: navbar('orders')}"></nav>
 <main class="page container-xl">
     <div class="page-header">
-        <h1>Orders</h1>
+        <div>
+            <h1>Orders</h1>
+            <p class="lead-text" th:text="${#lists.size(orders) == 1} ? '1 order' : |${#lists.size(orders)} orders|">10 orders</p>
+        </div>
         <a th:href="@{/orders/new}" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New order</a>
     </div>
 
-    <form th:action="@{/orders}" method="get" class="row g-2 align-items-end mb-3">
-        <input type="hidden" name="sort" th:value="${sort}">
-        <div class="col-auto">
-            <label for="status" class="form-label">Status</label>
-            <select id="status" name="status" class="form-select">
-                <option value="">All</option>
-                <option th:each="option : ${statuses}" th:value="${option}" th:text="${option.label}"
-                        th:selected="${option == status}">Status</option>
-            </select>
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-outline-secondary">Filter</button>
+    <form th:action="@{/orders}" method="get" class="panel filter-panel" novalidate aria-label="Filter orders">
+        <input type="hidden" name="sortBy" th:value="${criteria.sortBy}">
+        <input type="hidden" name="sort" th:value="${criteria.sort}">
+
+        <div class="filter-grid">
+            <div class="filter-buyer">
+                <label class="form-label" for="buyer">Buyer</label>
+                <div class="input-icon">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="buyer" name="buyer" type="search" class="form-control" placeholder="Name, e.g. Han"
+                           th:value="${criteria.buyer}" maxlength="100"
+                           th:classappend="${filterErrors.containsKey('buyer')} ? 'is-invalid'">
+                </div>
+                <div class="invalid-feedback d-block" th:if="${filterErrors['buyer']}" th:text="${filterErrors['buyer']}"></div>
+            </div>
+
+            <div>
+                <label class="form-label" for="status">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Any status</option>
+                    <option th:each="option : ${statuses}" th:value="${option}" th:text="${option.label}"
+                            th:selected="${option == criteria.status}">Status</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label" for="paymentOption">Payment</label>
+                <select id="paymentOption" name="paymentOption" class="form-select">
+                    <option value="">Any payment</option>
+                    <option th:each="option : ${paymentOptions}" th:value="${option}" th:text="${option.label}"
+                            th:selected="${option == criteria.paymentOption}">Cash</option>
+                </select>
+            </div>
+
+            <fieldset>
+                <legend class="form-label">Order date</legend>
+                <div class="range">
+                    <input id="from" name="from" type="date" class="form-control" aria-label="From date"
+                           th:value="${criteria.from}" th:classappend="${filterErrors.containsKey('from')} ? 'is-invalid'">
+                    <span aria-hidden="true">–</span>
+                    <input id="to" name="to" type="date" class="form-control" aria-label="To date"
+                           th:value="${criteria.to}" th:classappend="${filterErrors.containsKey('to')} ? 'is-invalid'">
+                </div>
+                <div class="invalid-feedback d-block" th:if="${filterErrors['from']}" th:text="${filterErrors['from']}"></div>
+                <div class="invalid-feedback d-block" th:if="${filterErrors['to']}" th:text="${filterErrors['to']}"></div>
+            </fieldset>
+
+            <fieldset>
+                <legend class="form-label">Total</legend>
+                <div class="range">
+                    <input id="minTotal" name="minTotal" type="number" min="0" step="0.01" class="form-control"
+                           placeholder="Min" aria-label="Lowest total"
+                           th:value="${criteria.minTotal}" th:classappend="${filterErrors.containsKey('minTotal')} ? 'is-invalid'">
+                    <span aria-hidden="true">–</span>
+                    <input id="maxTotal" name="maxTotal" type="number" min="0" step="0.01" class="form-control"
+                           placeholder="Max" aria-label="Highest total"
+                           th:value="${criteria.maxTotal}" th:classappend="${filterErrors.containsKey('maxTotal')} ? 'is-invalid'">
+                </div>
+                <div class="invalid-feedback d-block" th:if="${filterErrors['minTotal']}" th:text="${filterErrors['minTotal']}"></div>
+                <div class="invalid-feedback d-block" th:if="${filterErrors['maxTotal']}" th:text="${filterErrors['maxTotal']}"></div>
+            </fieldset>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a th:if="${criteria.activeFilterCount() > 0}" class="btn btn-outline-secondary" id="clear-filters"
+                   th:href="@{${criteria.withoutFilters().toUrl('/orders')}}">
+                    Clear <span class="filter-count" th:text="${criteria.activeFilterCount()}">2</span>
+                </a>
+            </div>
         </div>
     </form>
 
     <div class="panel table-responsive">
-        <table class="table">
+        <table class="table order-table">
             <thead>
             <tr>
-                <th>#</th>
-                <th>Buyer</th>
-                <th>Order time</th>
-                <th>Status</th>
-                <th>Payment</th>
-                <th>Items</th>
-                <th class="text-end">
-                    <a id="sort-by-total" th:with="nextSort=${sort.name() == 'DESC'} ? 'ASC' : 'DESC'"
-                       th:href="${status == null} ? @{/orders(sort=${nextSort})} : @{/orders(sort=${nextSort}, status=${status})}"
-                       title="Sort by total amount">
-                        Total <span th:text="${sort.name() == 'DESC'} ? '▼' : '▲'">▼</span>
-                    </a>
-                </th>
+                <th th:replace="~{fragments/sort :: sortHeader('NUMBER', 'Order', '')}"></th>
+                <th th:replace="~{fragments/sort :: sortHeader('BUYER', 'Buyer', '')}"></th>
+                <th th:replace="~{fragments/sort :: sortHeader('TIME', 'Order time', '')}"></th>
+                <th th:replace="~{fragments/sort :: sortHeader('STATUS', 'Status', '')}"></th>
+                <th th:replace="~{fragments/sort :: sortHeader('PAYMENT', 'Payment', '')}"></th>
+                <th th:replace="~{fragments/sort :: sortHeader('ITEMS', 'Items', 'text-end')}"></th>
+                <th th:replace="~{fragments/sort :: sortHeader('TOTAL', 'Total', 'text-end')}"></th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="order : ${orders}">
-                <td><a th:href="@{/orders/{orderNr}(orderNr=${order.orderNr})}" class="ticket" th:text="${order.orderNr}">1</a></td>
-                <td th:text="${order.buyerName}">Buyer</td>
+            <tr th:each="order : ${orders}" class="order-row"
+                th:attr="data-href=@{/orders/{orderNr}(orderNr=${order.orderNr})}">
+                <td><a th:href="@{/orders/{orderNr}(orderNr=${order.orderNr})}" class="ticket" th:text="${order.orderNr}"
+                       th:attr="aria-label=|Order ${order.orderNr}|">1</a></td>
+                <td class="fw-semibold" th:text="${order.buyerName}">Buyer</td>
                 <td class="num" th:text="${#temporals.format(order.orderTime, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</td>
                 <td><span th:replace="~{fragments/layout :: statusBadge(${order.status})}"></span></td>
-                <td th:text="${order.paymentOption.label}">Cash</td>
-                <td class="num" th:text="${order.itemCount}">1</td>
-                <td class="text-end"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(orders)}">
-                <td colspan="7" class="text-center">No orders found.</td>
+                <td>
+                    <i class="bi payment-icon" aria-hidden="true"
+                       th:classappend="${order.paymentOption.name() == 'CASH'} ? 'bi-cash-coin' : 'bi-credit-card'"></i>
+                    <span th:text="${order.paymentOption.label}">Cash</span>
+                </td>
+                <td class="text-end num" th:text="${order.itemCount}">1</td>
+                <td class="text-end fw-semibold"><span th:replace="~{fragments/layout :: money(${order.totalPrice}, ${order.currency})}"></span></td>
             </tr>
             </tbody>
         </table>
+
+        <div th:if="${#lists.isEmpty(orders)}" class="empty-state">
+            <i class="bi bi-receipt" aria-hidden="true"></i>
+            <h2>No orders found</h2>
+            <p th:if="${!filterErrors.isEmpty()}">Fix the highlighted filters to see orders.</p>
+            <p th:if="${filterErrors.isEmpty() and criteria.activeFilterCount() > 0}">No order matches these filters.</p>
+            <a th:if="${criteria.activeFilterCount() > 0}" class="btn btn-outline-secondary"
+               th:href="@{${criteria.withoutFilters().toUrl('/orders')}}">Clear filters</a>
+            <a th:if="${criteria.activeFilterCount() == 0}" class="btn btn-primary" th:href="@{/orders/new}">Create the first order</a>
+        </div>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

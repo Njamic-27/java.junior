@@ -10,4 +10,13 @@
             }
         });
     });
+
+    // Table rows with data-href open their page when clicked anywhere outside a link or button.
+    document.querySelectorAll('tr[data-href]').forEach(row => {
+        row.addEventListener('click', event => {
+            if (!event.target.closest('a, button, input, select, label')) {
+                window.location.href = row.dataset.href;
+            }
+        });
+    });
 })();

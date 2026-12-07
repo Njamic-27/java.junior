@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import hr.abysalto.hiring.api.junior.dto.AddressResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderItemResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderResponse;
 import hr.abysalto.hiring.api.junior.dto.OrderSearchCriteria;
+import hr.abysalto.hiring.api.junior.dto.OrderSortField;
 import hr.abysalto.hiring.api.junior.exception.InvalidStatusTransitionException;
 import hr.abysalto.hiring.api.junior.exception.ResourceNotFoundException;
 import hr.abysalto.hiring.api.junior.manager.BuyerManager;
@@ -56,49 +58,103 @@ class OrderViewControllerTest {
 
 	@Test
 	void listShowsOrdersSortedByTotalDescendingByDefault() throws Exception {
-		when(this.orderManager.search(criteria(null, Sort.Direction.DESC))).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+		when(this.orderManager.search(OrderSearchCriteria.all())).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
 		this.mockMvc.perform(get("/orders"))
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/index"))
-				.andExpect(model().attribute("sort", Sort.Direction.DESC))
+				.andExpect(model().attribute("criteria", OrderSearchCriteria.all()))
 				.andExpect(content().string(containsString("Leia Organa")))
 				.andExpect(content().string(containsString("53.60 EUR")))
 				.andExpect(content().string(containsString("02.12.2026 19:45")))
 				.andExpect(content().string(containsString(">Preparing</span>")))
-				.andExpect(content().string(containsString("<td>Card on delivery</td>")))
-				.andExpect(content().string(not(containsString("CARD_ON_DELIVERY</td>"))))
-				.andExpect(content().string(containsString("/orders?sort=ASC")));
+				.andExpect(content().string(containsString("<span>Card on delivery</span>")))
+				.andExpect(content().string(not(containsString("CARD_ON_DELIVERY</"))))
+				.andExpect(content().string(containsString("data-href=\"/orders/3\"")))
+				.andExpect(content().string(containsString("1 order</p>")));
 	}
 
 	@Test
-	void listCanBeSortedAscending() throws Exception {
-		when(this.orderManager.search(criteria(null, Sort.Direction.ASC))).thenReturn(List.of());
+	void everyColumnHeaderSortsAndTheActiveOneReversesTheDirection() throws Exception {
+		when(this.orderManager.search(OrderSearchCriteria.all())).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
-		this.mockMvc.perform(get("/orders").param("sort", "ASC"))
-				.andExpect(status().isOk())
-				.andExpect(model().attribute("sort", Sort.Direction.ASC))
-				.andExpect(content().string(containsString("No orders found.")))
-				.andExpect(content().string(containsString("/orders?sort=DESC")));
+		this.mockMvc.perform(get("/orders"))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=NUMBER&amp;sort=DESC\"")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=BUYER&amp;sort=ASC\"")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=TIME&amp;sort=DESC\"")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=STATUS&amp;sort=ASC\"")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=PAYMENT&amp;sort=ASC\"")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=ITEMS&amp;sort=DESC\"")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=TOTAL&amp;sort=ASC\"")))
+				.andExpect(content().string(containsString("aria-sort=\"descending\"")));
 	}
 
 	@Test
-	void listCanBeFilteredByStatusKeepingItWhenSorting() throws Exception {
-		when(this.orderManager.search(criteria(OrderStatus.PREPARING, Sort.Direction.DESC)))
-				.thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+	void listCanBeSortedByAnyColumn() throws Exception {
+		OrderSearchCriteria byBuyer = new OrderSearchCriteria(null, null, null, null, null, null, null,
+				OrderSortField.BUYER, Sort.Direction.ASC);
+		when(this.orderManager.search(byBuyer)).thenReturn(List.of());
 
-		this.mockMvc.perform(get("/orders").param("status", "PREPARING"))
+		this.mockMvc.perform(get("/orders").param("sortBy", "BUYER").param("sort", "ASC"))
 				.andExpect(status().isOk())
-				.andExpect(model().attribute("status", OrderStatus.PREPARING))
+				.andExpect(model().attribute("criteria", byBuyer))
+				.andExpect(content().string(containsString("No orders found")))
+				.andExpect(content().string(containsString("Create the first order")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=BUYER&amp;sort=DESC\"")));
+	}
+
+	@Test
+	void filtersAreKeptWhenSortingAndCanBeCleared() throws Exception {
+		OrderSearchCriteria filtered = new OrderSearchCriteria(OrderStatus.PREPARING, PaymentOption.CASH, "han",
+				LocalDate.of(2026, 12, 1), null, new BigDecimal("10"), null, null, null);
+		when(this.orderManager.search(filtered)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
+
+		this.mockMvc.perform(get("/orders")
+						.param("status", "PREPARING")
+						.param("paymentOption", "CASH")
+						.param("buyer", "han")
+						.param("from", "2026-12-01")
+						.param("minTotal", "10"))
+				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("<option value=\"PREPARING\" selected=\"selected\">")))
-				.andExpect(content().string(containsString("/orders?sort=ASC&amp;status=PREPARING")));
+				.andExpect(content().string(containsString("<option value=\"CASH\" selected=\"selected\">")))
+				.andExpect(content().string(containsString("value=\"han\"")))
+				.andExpect(content().string(containsString("value=\"2026-12-01\"")))
+				.andExpect(content().string(containsString(
+						"/orders?status=PREPARING&amp;paymentOption=CASH&amp;buyer=han&amp;from=2026-12-01&amp;minTotal=10&amp;sortBy=BUYER&amp;sort=ASC")))
+				.andExpect(content().string(containsString("href=\"/orders?sortBy=TOTAL&amp;sort=DESC\"")))
+				.andExpect(content().string(containsString("<span class=\"filter-count\">5</span>")));
+	}
+
+	@Test
+	void invalidFilterRangesAreHighlightedAndNothingIsSearched() throws Exception {
+		this.mockMvc.perform(get("/orders")
+						.param("from", "2026-12-05")
+						.param("to", "2026-12-01")
+						.param("minTotal", "50")
+						.param("maxTotal", "10"))
+				.andExpect(status().isOk())
+				.andExpect(model().attribute("filterErrors", java.util.Map.of(
+						"to", "Pick a date on or after the start date",
+						"maxTotal", "Enter an amount at least as high as the lowest total")))
+				.andExpect(content().string(containsString("Fix the highlighted filters to see orders.")))
+				.andExpect(content().string(containsString("form-control is-invalid")));
+		verifyNoInteractions(this.orderManager);
+	}
+
+	@Test
+	void unreadableFilterValueIsReportedInsteadOfFailing() throws Exception {
+		this.mockMvc.perform(get("/orders").param("minTotal", "abc"))
+				.andExpect(status().isOk())
+				.andExpect(model().attribute("filterErrors", java.util.Map.of("minTotal", "Enter a valid value")));
+		verifyNoInteractions(this.orderManager);
 	}
 
 	@Test
 	void emptyStatusFilterShowsAllOrders() throws Exception {
-		when(this.orderManager.search(criteria(null, Sort.Direction.DESC))).thenReturn(List.of(order(3L, OrderStatus.DONE)));
+		when(this.orderManager.search(OrderSearchCriteria.all())).thenReturn(List.of(order(3L, OrderStatus.DONE)));
 
-		this.mockMvc.perform(get("/orders").param("status", "").param("sort", "DESC"))
+		this.mockMvc.perform(get("/orders").param("status", "").param("buyer", " ").param("sort", "DESC"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Leia Organa")));
 	}
@@ -203,10 +259,6 @@ class OrderViewControllerTest {
 		buyer.setFirstName("Leia");
 		buyer.setLastName("Organa");
 		return buyer;
-	}
-
-	private static OrderSearchCriteria criteria(OrderStatus status, Sort.Direction direction) {
-		return new OrderSearchCriteria(status, null, null, null, null, null, null, null, direction);
 	}
 
 	static OrderResponse order(Long orderNr, OrderStatus status) {
