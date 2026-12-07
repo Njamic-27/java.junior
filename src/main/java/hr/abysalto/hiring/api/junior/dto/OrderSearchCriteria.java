@@ -66,15 +66,6 @@ public record OrderSearchCriteria(
 	}
 
 	/**
-	 * The same criteria showing only orders with the given status, or with any status if that status
-	 * is already selected.
-	 */
-	public OrderSearchCriteria toggledStatus(OrderStatus status) {
-		return new OrderSearchCriteria(status == this.status ? null : status, this.paymentOption, this.buyer,
-				this.from, this.to, this.minTotal, this.maxTotal, this.sortBy, this.sort);
-	}
-
-	/**
 	 * The same sort order without any filter.
 	 */
 	public OrderSearchCriteria withoutFilters() {

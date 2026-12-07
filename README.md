@@ -184,8 +184,6 @@ Thymeleaf pages on top of the same `OrderManager` as the REST API, styled with B
   - a filter panel for buyer name, status, payment option, order date range and total range;
     filters are kept while sorting, **Clear** shows how many are active and removes them,
     an invalid range is highlighted in red
-  - a summary above the list with the number of listed orders per status and their total;
-    clicking a status shows only orders with that status
   - a row opens the order when clicked
 - **`/orders/{orderNr}`** - order details: a progress bar of the status (waiting, preparing, done) with
   a button that moves the order to its next status, items with line totals and the total, delivery
@@ -247,16 +245,14 @@ saves and loads them together with the order (`@MappedCollection`).
   from `OrderSearchCriteria`. Filter values are bound as parameters and `ORDER BY` is chosen from a fixed
   set of expressions, so user input never becomes SQL.
 - **Sort and filter links are built in one place.** `OrderSearchCriteria` knows how to sort by another
-  column (`sortedBy`), select a status (`toggledStatus`), drop the filters (`withoutFilters`) and turn
-  itself into a URL (`toUrl`), so every link on the list page keeps the other criteria.
+  column (`sortedBy`), drop the filters (`withoutFilters`) and turn itself into a URL (`toUrl`),
+  so every link on the list page keeps the other criteria.
 - **Validation rules are written once.** The new order form is converted to the same `CreateOrderRequest`
   as the API and validated with its annotations; `OrderForm.fieldOf` maps each error back to the form
   field it belongs to. The browser checks the same rules (`required`, `min`, `pattern`) before sending,
   so mistakes are shown at once, but the server stays the source of truth, also for the total.
 - **Readable labels in the enums.** `OrderStatus` and `PaymentOption` carry the label shown on the pages,
   so templates do not repeat text and the API keeps stable names.
-- **Totals per currency.** The summary above the list adds totals per currency, because amounts in
-  different currencies cannot be added together.
 - **No CDN for the front end.** Bootstrap and Bootstrap Icons are served by the application as WebJars;
   styles and scripts are public so the login page can use them.
 - **DTOs at the API boundary.** Entities are never exposed. Each DTO owns its mapping
@@ -284,7 +280,7 @@ saves and loads them together with the order (`@MappedCollection`).
 | Level            | Tests                                                                 |
 |------------------|-----------------------------------------------------------------------|
 | Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest`, `DisplayLabelTest` (plain JUnit) |
-| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest`, `OrderSummaryTest` |
+| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest` |
 | Manager          | `OrderManagerImplTest`, `BuyerManagerImplTest` (Mockito)              |
 | Repository / DB  | `OrderRepositoryTest`, `OrderSearchRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
 | Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |

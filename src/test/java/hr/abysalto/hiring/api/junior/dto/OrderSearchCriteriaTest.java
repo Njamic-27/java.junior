@@ -107,15 +107,6 @@ class OrderSearchCriteriaTest {
 	}
 
 	@Test
-	void choosingAStatusFiltersByItAndChoosingItAgainShowsAllStatuses() {
-		OrderSearchCriteria preparing = OrderSearchCriteria.all().toggledStatus(OrderStatus.PREPARING);
-
-		assertThat(preparing.status()).isEqualTo(OrderStatus.PREPARING);
-		assertThat(preparing.toggledStatus(OrderStatus.DONE).status()).isEqualTo(OrderStatus.DONE);
-		assertThat(preparing.toggledStatus(OrderStatus.PREPARING).status()).isNull();
-	}
-
-	@Test
 	void buildsLinkWithOnlyTheCriteriaThatAreSet() {
 		assertThat(OrderSearchCriteria.all().toUrl("/orders")).isEqualTo("/orders?sortBy=TOTAL&sort=DESC");
 
