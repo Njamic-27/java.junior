@@ -66,4 +66,65 @@
             }
         });
     });
+
+    // New order form: add and remove item rows and show line totals and the total while typing.
+    const itemsTable = document.querySelector('[data-items]');
+    if (itemsTable) {
+        const body = itemsTable.tBodies[0];
+        const template = document.getElementById('item-row-template');
+        const currency = document.getElementById('currency');
+        const totalOutput = itemsTable.querySelector('[data-live-total]');
+        const number = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const money = cents => `${number.format(cents / 100)} ${currency.value.trim().toUpperCase()}`.trim();
+
+        const recalculate = () => {
+            let totalCents = 0;
+            [...body.rows].forEach(row => {
+                const quantity = Number.parseInt(row.querySelector('[data-item=quantity]').value, 10);
+                const price = Number.parseFloat(row.querySelector('[data-item=price]').value);
+                const valid = quantity > 0 && price >= 0;
+                const lineCents = valid ? Math.round(price * 100) * quantity : 0;
+                row.querySelector('[data-line-total]').textContent = valid ? money(lineCents) : '–';
+                totalCents += lineCents;
+            });
+            totalOutput.textContent = money(totalCents);
+        };
+
+        // Keeps the request parameters items[0], items[1], ... without gaps after a row is removed.
+        const renumber = () => [...body.rows].forEach((row, index) => {
+            row.querySelectorAll('[name^="items["]').forEach(field => {
+                field.name = field.name.replace(/^items\[\d+]/, `items[${index}]`);
+                field.id = field.id.replace(/^items\d+/, `items${index}`);
+            });
+        });
+
+        itemsTable.querySelector('[data-add-item]').addEventListener('click', () => {
+            body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', body.rows.length));
+            body.rows[body.rows.length - 1].querySelector('[data-item=name]').focus();
+            recalculate();
+        });
+
+        body.addEventListener('click', event => {
+            const remove = event.target.closest('[data-remove-item]');
+            if (!remove) {
+                return;
+            }
+            const row = remove.closest('tr');
+            if (body.rows.length > 1) {
+                row.remove();
+                renumber();
+            } else {
+                row.querySelectorAll('input').forEach(input => {
+                    input.value = '';
+                    input.classList.remove('is-invalid');
+                });
+                row.querySelectorAll('.invalid-feedback').forEach(feedback => feedback.remove());
+            }
+            recalculate();
+        });
+
+        body.addEventListener('input', recalculate);
+        currency.addEventListener('input', recalculate);
+        recalculate();
+    }
 })();

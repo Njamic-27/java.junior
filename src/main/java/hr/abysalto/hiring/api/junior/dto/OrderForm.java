@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 import hr.abysalto.hiring.api.junior.model.PaymentOption;
 import lombok.Data;
@@ -17,7 +16,6 @@ import org.springframework.util.StringUtils;
  */
 @Data
 public class OrderForm {
-	public static final int ITEM_ROWS = 5;
 	private static final String ADDRESS_PREFIX = "deliveryAddress.";
 	private static final Pattern ITEM_PATH = Pattern.compile("^items\\[(\\d+)](.*)$");
 
@@ -29,7 +27,16 @@ public class OrderForm {
 	private String contactNumber;
 	private String note;
 	private String currency = "EUR";
-	private List<OrderItemForm> items = new ArrayList<>(Stream.generate(OrderItemForm::new).limit(ITEM_ROWS).toList());
+	private List<OrderItemForm> items = new ArrayList<>(List.of(new OrderItemForm()));
+
+	/**
+	 * Makes sure the page has at least one item row to fill in, e.g. after every row was removed.
+	 */
+	public void keepOneItemRow() {
+		if (this.items.isEmpty()) {
+			this.items.add(new OrderItemForm());
+		}
+	}
 
 	/**
 	 * Converts the form to an API request. Item rows left completely empty are ignored.

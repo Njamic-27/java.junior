@@ -76,7 +76,7 @@
             <div class="section-heading">
                 <div>
                     <h2 id="items-heading">Items</h2>
-                    <p class="hint">Fill in as many rows as needed, empty rows are ignored.</p>
+                    <p class="hint">Add a row for every item. Empty rows are ignored.</p>
                 </div>
                 <div class="currency-field">
                     <label class="form-label" for="currency">Currency</label>
@@ -91,35 +91,73 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table items-table">
+                <table class="table items-table" data-items>
                     <thead>
                     <tr>
                         <th>Name</th>
                         <th class="col-quantity">Quantity</th>
                         <th class="col-price">Price</th>
+                        <th class="col-line-total text-end">Line total</th>
+                        <th class="col-remove"><span class="visually-hidden">Remove</span></th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="item, row : *{items}">
+                    <tr th:each="item, row : *{items}" class="item-row">
                         <td>
                             <input type="text" th:field="*{items[__${row.index}__].name}" class="form-control"
-                                   th:errorclass="is-invalid" maxlength="100" th:attr="aria-label=|Item ${row.count} name|">
+                                   th:errorclass="is-invalid" maxlength="100" aria-label="Item name" data-item="name">
                             <div class="invalid-feedback" th:errors="*{items[__${row.index}__].name}"></div>
                         </td>
                         <td>
                             <input type="number" min="1" th:field="*{items[__${row.index}__].quantity}" class="form-control"
-                                   th:errorclass="is-invalid" th:attr="aria-label=|Item ${row.count} quantity|">
+                                   th:errorclass="is-invalid" aria-label="Quantity" data-item="quantity">
                             <div class="invalid-feedback" th:errors="*{items[__${row.index}__].quantity}"></div>
                         </td>
                         <td>
                             <input type="number" min="0" step="0.01" th:field="*{items[__${row.index}__].price}" class="form-control"
-                                   th:errorclass="is-invalid" th:attr="aria-label=|Item ${row.count} price|">
+                                   th:errorclass="is-invalid" aria-label="Price" data-item="price">
                             <div class="invalid-feedback" th:errors="*{items[__${row.index}__].price}"></div>
+                        </td>
+                        <td class="text-end money line-total" data-line-total>–</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-icon" data-remove-item aria-label="Remove item">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            </button>
                         </td>
                     </tr>
                     </tbody>
+                    <tfoot>
+                    <tr class="total-row">
+                        <td>
+                            <button type="button" class="btn btn-outline-secondary" data-add-item>
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add item
+                            </button>
+                        </td>
+                        <th colspan="2" class="text-end">Total</th>
+                        <td class="text-end"><span class="money" data-live-total aria-live="polite">0.00 EUR</span></td>
+                        <td></td>
+                    </tr>
+                    </tfoot>
                 </table>
             </div>
+            <p class="hint mb-0">The total is calculated again when the order is saved.</p>
+
+            <template id="item-row-template">
+                <tr class="item-row">
+                    <td><input type="text" name="items[__INDEX__].name" id="items__INDEX__.name" class="form-control"
+                               maxlength="100" aria-label="Item name" data-item="name"></td>
+                    <td><input type="number" min="1" name="items[__INDEX__].quantity" id="items__INDEX__.quantity"
+                               class="form-control" aria-label="Quantity" data-item="quantity"></td>
+                    <td><input type="number" min="0" step="0.01" name="items[__INDEX__].price" id="items__INDEX__.price"
+                               class="form-control" aria-label="Price" data-item="price"></td>
+                    <td class="text-end money line-total" data-line-total>–</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-icon" data-remove-item aria-label="Remove item">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            </template>
         </section>
 
         <div class="form-actions">

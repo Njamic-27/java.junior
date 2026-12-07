@@ -125,6 +125,7 @@ public class OrderViewController {
 	}
 
 	private String orderFormPage(Model model) {
+		((OrderForm) model.getAttribute("orderForm")).keepOneItemRow();
 		model.addAttribute("buyers", this.buyerManager.getAllBuyers());
 		model.addAttribute("paymentOptions", PaymentOption.values());
 		return "order/new";
