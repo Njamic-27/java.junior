@@ -1,5 +1,6 @@
 package hr.abysalto.hiring.api.junior.controller;
 
+import java.util.Set;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -143,7 +144,7 @@ class OrderRestControllerTest {
 						.param("sort", "ASC"))
 				.andExpect(status().isOk());
 
-		verify(this.orderManager).search(new OrderSearchCriteria(OrderStatus.PREPARING, PaymentOption.CASH, "han",
+		verify(this.orderManager).search(new OrderSearchCriteria(Set.of(OrderStatus.PREPARING), Set.of(PaymentOption.CASH), "han",
 				LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), new BigDecimal("10"), new BigDecimal("50.5"),
 				OrderSortField.BUYER, Sort.Direction.ASC));
 	}

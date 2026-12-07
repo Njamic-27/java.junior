@@ -105,6 +105,15 @@ class OrderApiIntegrationTest {
 	}
 
 	@Test
+	void filtersOrdersByAnyOfSeveralStatuses() throws Exception {
+		this.mockMvc.perform(get("/api/orders")
+						.param("status", "PREPARING", "DONE")
+						.param("sort", "ASC"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].orderNr", contains(10, 2, 5, 8, 6, 1)));
+	}
+
+	@Test
 	void sortsOrdersByBuyerName() throws Exception {
 		this.mockMvc.perform(get("/api/orders").param("sortBy", "BUYER").param("sort", "ASC"))
 				.andExpect(status().isOk())

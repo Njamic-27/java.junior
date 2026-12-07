@@ -71,8 +71,8 @@ All query parameters of `GET /api/orders` are optional and can be combined:
 |-----------------|----------------------------------------------------------------------------|
 | `sortBy`        | `NUMBER`, `TIME`, `BUYER`, `STATUS`, `PAYMENT`, `ITEMS` or `TOTAL` (default) |
 | `sort`          | `ASC` or `DESC` (default)                                                  |
-| `status`        | only orders with this status                                               |
-| `paymentOption` | only orders with this payment option                                       |
+| `status`        | only orders with one of these statuses; repeat it to choose several (`status=PREPARING&status=DONE`) |
+| `paymentOption` | only orders with one of these payment options; can be repeated like `status` |
 | `buyer`         | part of the buyer's name, case insensitive (`han` finds Han Solo)          |
 | `from`, `to`    | order date range, `yyyy-MM-dd`, both days included                         |
 | `minTotal`, `maxTotal` | total amount range, both bounds included                            |
@@ -133,6 +133,12 @@ Only orders waiting for confirmation, most expensive first:
 curl -u user:password "http://localhost:8080/api/orders?status=WAITING_FOR_CONFIRMATION&sort=DESC"
 ```
 
+Orders that are being prepared or are done and paid in cash or by card upfront:
+
+```bash
+curl -u user:password "http://localhost:8080/api/orders?status=PREPARING&status=DONE&paymentOption=CASH&paymentOption=CARD_UPFRONT"
+```
+
 Orders of Anakin from 3 December onwards with a total of at least 20, oldest first:
 
 ```bash
@@ -181,12 +187,13 @@ Thymeleaf pages on top of the same `OrderManager` as the REST API, styled with B
 - **`/orders`** - the order list
   - every column header sorts the list (order number, buyer, order time, status, payment, items, total);
     clicking the active column again reverses the direction
-  - a filter panel for buyer name, status, payment option, order date range and total range;
+  - a filter panel: any number of statuses and payment options, buyer name, order date range and total range;
     filters are kept while sorting, **Clear** shows how many are active and removes them,
     an invalid range is highlighted in red
-  - a summary above the list with the number of listed orders per status and their total;
-    clicking a status shows only orders with that status
   - a row opens the order when clicked
+  - status and payment choices apply as soon as they are clicked, and sorting and filtering replace
+    the list in place (the page keeps its scroll position); the address bar is updated, so a filtered
+    list can be bookmarked and Back works. Without JavaScript the same links and form load the page
 - **`/orders/{orderNr}`** - order details: a progress bar of the status (waiting, preparing, done) with
   a button that moves the order to its next status, items with line totals and the total, delivery
   address, contact number, note and payment option
@@ -247,16 +254,14 @@ saves and loads them together with the order (`@MappedCollection`).
   from `OrderSearchCriteria`. Filter values are bound as parameters and `ORDER BY` is chosen from a fixed
   set of expressions, so user input never becomes SQL.
 - **Sort and filter links are built in one place.** `OrderSearchCriteria` knows how to sort by another
-  column (`sortedBy`), select a status (`toggledStatus`), drop the filters (`withoutFilters`) and turn
-  itself into a URL (`toUrl`), so every link on the list page keeps the other criteria.
+  column (`sortedBy`), drop the filters (`withoutFilters`) and turn itself into a URL (`toUrl`),
+  so every link on the list page keeps the other criteria.
 - **Validation rules are written once.** The new order form is converted to the same `CreateOrderRequest`
   as the API and validated with its annotations; `OrderForm.fieldOf` maps each error back to the form
   field it belongs to. The browser checks the same rules (`required`, `min`, `pattern`) before sending,
   so mistakes are shown at once, but the server stays the source of truth, also for the total.
 - **Readable labels in the enums.** `OrderStatus` and `PaymentOption` carry the label shown on the pages,
   so templates do not repeat text and the API keeps stable names.
-- **Totals per currency.** The summary above the list adds totals per currency, because amounts in
-  different currencies cannot be added together.
 - **No CDN for the front end.** Bootstrap and Bootstrap Icons are served by the application as WebJars;
   styles and scripts are public so the login page can use them.
 - **DTOs at the API boundary.** Entities are never exposed. Each DTO owns its mapping
@@ -284,7 +289,7 @@ saves and loads them together with the order (`@MappedCollection`).
 | Level            | Tests                                                                 |
 |------------------|-----------------------------------------------------------------------|
 | Domain           | `OrderTest`, `OrderItemTest`, `OrderStatusTest`, `DisplayLabelTest` (plain JUnit) |
-| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest`, `OrderSummaryTest` |
+| DTO              | `OrderDtoMappingTest`, `CreateOrderRequestValidationTest`, `OrderSearchCriteriaTest` |
 | Manager          | `OrderManagerImplTest`, `BuyerManagerImplTest` (Mockito)              |
 | Repository / DB  | `OrderRepositoryTest`, `OrderSearchRepositoryTest`, `BuyerRepositoryTest` (`@DataJdbcTest`), `SeedDataTest` |
 | Web layer        | `OrderRestControllerTest`, `OrderViewControllerTest` (`@WebMvcTest`), `OrderFormTest` |

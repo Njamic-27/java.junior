@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import hr.abysalto.hiring.api.junior.configuration.SecurityConfig;
 import hr.abysalto.hiring.api.junior.dto.AddressResponse;
@@ -104,23 +105,26 @@ class OrderViewControllerTest {
 
 	@Test
 	void filtersAreKeptWhenSortingAndCanBeCleared() throws Exception {
-		OrderSearchCriteria filtered = new OrderSearchCriteria(OrderStatus.PREPARING, PaymentOption.CASH, "han",
+		OrderSearchCriteria filtered = new OrderSearchCriteria(Set.of(OrderStatus.PREPARING, OrderStatus.DONE),
+				Set.of(PaymentOption.CASH), "han",
 				LocalDate.of(2026, 12, 1), null, new BigDecimal("10"), null, null, null);
 		when(this.orderManager.search(filtered)).thenReturn(List.of(order(3L, OrderStatus.PREPARING)));
 
 		this.mockMvc.perform(get("/orders")
-						.param("status", "PREPARING")
+						.param("status", "PREPARING", "DONE")
 						.param("paymentOption", "CASH")
 						.param("buyer", "han")
 						.param("from", "2026-12-01")
 						.param("minTotal", "10"))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("<option value=\"PREPARING\" selected=\"selected\">")))
-				.andExpect(content().string(containsString("<option value=\"CASH\" selected=\"selected\">")))
+				.andExpect(content().string(containsString("value=\"PREPARING\" checked=\"checked\"")))
+				.andExpect(content().string(containsString("value=\"DONE\" checked=\"checked\"")))
+				.andExpect(content().string(containsString("value=\"WAITING_FOR_CONFIRMATION\">")))
+				.andExpect(content().string(containsString("value=\"CASH\" checked=\"checked\"")))
 				.andExpect(content().string(containsString("value=\"han\"")))
 				.andExpect(content().string(containsString("value=\"2026-12-01\"")))
 				.andExpect(content().string(containsString(
-						"/orders?status=PREPARING&amp;paymentOption=CASH&amp;buyer=han&amp;from=2026-12-01&amp;minTotal=10&amp;sortBy=BUYER&amp;sort=ASC")))
+						"/orders?status=PREPARING&amp;status=DONE&amp;paymentOption=CASH&amp;buyer=han&amp;from=2026-12-01&amp;minTotal=10&amp;sortBy=BUYER&amp;sort=ASC")))
 				.andExpect(content().string(containsString("href=\"/orders?sortBy=TOTAL&amp;sort=DESC\"")))
 				.andExpect(content().string(containsString("<span class=\"filter-count\">5</span>")));
 	}

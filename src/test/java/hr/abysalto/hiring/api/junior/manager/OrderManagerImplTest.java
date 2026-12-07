@@ -102,7 +102,7 @@ class OrderManagerImplTest {
 
 	@Test
 	void searchWithoutMatchesLoadsNothingElse() {
-		OrderSearchCriteria criteria = new OrderSearchCriteria(OrderStatus.DONE, null, null, null, null, null, null, null, null);
+		OrderSearchCriteria criteria = new OrderSearchCriteria(Set.of(OrderStatus.DONE), null, null, null, null, null, null, null, null);
 		when(this.orderRepository.searchOrderNrs(criteria)).thenReturn(List.of());
 
 		assertThat(this.orderManager.search(criteria)).isEmpty();

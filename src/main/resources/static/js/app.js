@@ -12,12 +12,12 @@
     });
 
     // Table rows with data-href open their page when clicked anywhere outside a link or button.
-    document.querySelectorAll('tr[data-href]').forEach(row => {
-        row.addEventListener('click', event => {
-            if (!event.target.closest('a, button, input, select, label')) {
-                window.location.href = row.dataset.href;
-            }
-        });
+    // Listening on the document also covers rows that are replaced later (see the order list below).
+    document.addEventListener('click', event => {
+        const row = event.target.closest('tr[data-href]');
+        if (row && !event.target.closest('a, button, input, select, label')) {
+            window.location.href = row.dataset.href;
+        }
     });
 
     // Forms with the needs-validation class check their fields in the browser before sending:
@@ -66,6 +66,73 @@
             }
         });
     });
+
+    // Order list: sorting and filtering replace the list in place instead of loading a new page, so the
+    // page keeps its scroll position. The address bar is updated, so links, reloading and Back still work.
+    // Without JavaScript the same links and form simply load the page.
+    const liveList = document.querySelector('[data-live-list]');
+    if (liveList) {
+        const isThisList = url => url.origin === location.origin && url.pathname === location.pathname;
+
+        const show = async (url, addToHistory) => {
+            const focusedId = document.activeElement?.id;
+            liveList.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(url, {headers: {Accept: 'text/html'}});
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const fresh = page.querySelector('[data-live-list]');
+                if (!response.ok || !fresh || !isThisList(new URL(response.url))) {
+                    throw new Error(`Unexpected answer for ${url}`);
+                }
+                liveList.replaceChildren(...fresh.childNodes);
+                document.title = page.title;
+                if (addToHistory) {
+                    history.pushState(null, '', url);
+                }
+                if (focusedId) {
+                    document.getElementById(focusedId)?.focus({preventScroll: true});
+                }
+            } catch {
+                // E.g. the session has expired: load the page the normal way, which leads to the login page.
+                location.href = url;
+            } finally {
+                liveList.removeAttribute('aria-busy');
+            }
+        };
+
+        liveList.addEventListener('click', event => {
+            const link = event.target.closest('a[href]');
+            const newTab = event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+            if (link && !newTab && isThisList(new URL(link.href))) {
+                event.preventDefault();
+                show(new URL(link.href), true);
+            }
+        });
+
+        liveList.addEventListener('submit', event => {
+            const form = event.target;
+            if (event.defaultPrevented || form.method !== 'get') {
+                return;
+            }
+            event.preventDefault();
+            const url = new URL(form.action);
+            new FormData(form).forEach((value, name) => {
+                if (value !== '') {
+                    url.searchParams.append(name, value);
+                }
+            });
+            show(url, true);
+        });
+
+        // Status and payment choices apply as soon as they are switched on or off.
+        liveList.addEventListener('change', event => {
+            if (event.target.matches('.btn-check')) {
+                event.target.form.requestSubmit();
+            }
+        });
+
+        window.addEventListener('popstate', () => show(new URL(location.href), false));
+    }
 
     // New order form: add and remove item rows and show line totals and the total while typing.
     const itemsTable = document.querySelector('[data-items]');

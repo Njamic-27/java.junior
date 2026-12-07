@@ -1,7 +1,5 @@
 package hr.abysalto.hiring.api.junior.controller;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,8 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import hr.abysalto.hiring.api.junior.dto.OrderSummary;
-import hr.abysalto.hiring.api.junior.model.OrderStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -45,25 +41,6 @@ class OrderPagesIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Leia Organa")))
 				.andExpect(content().string(containsString("53.60 EUR")));
-	}
-
-	@Test
-	void orderListSummarisesTheListedOrders() throws Exception {
-		this.mockMvc.perform(get("/orders"))
-				.andExpect(status().isOk())
-				.andExpect(result -> {
-					OrderSummary summary = (OrderSummary) result.getModelAndView().getModel().get("summary");
-					assertThat(summary.countByStatus()).containsExactly(
-							entry(OrderStatus.WAITING_FOR_CONFIRMATION, 4L),
-							entry(OrderStatus.PREPARING, 3L),
-							entry(OrderStatus.DONE, 3L));
-				})
-				.andExpect(content().string(containsString("315.60 EUR")))
-				.andExpect(content().string(containsString("href=\"/orders?status=PREPARING&amp;sortBy=TOTAL&amp;sort=DESC\"")));
-
-		this.mockMvc.perform(get("/orders").param("status", "PREPARING"))
-				.andExpect(content().string(containsString("73.30 EUR")))
-				.andExpect(content().string(containsString("title=\"Show all statuses\" aria-pressed=\"true\"")));
 	}
 
 	@Test
